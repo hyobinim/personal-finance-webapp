@@ -1,13 +1,13 @@
 // DEV adapter. Wiring to a real Supabase project and the existing MoneyCal UI is pending.
 // Import createClient from @supabase/supabase-js during integration; injected here for tests.
-export function createCloudAdapter(createClient,{url,publishableKey}) {
+export function createCloudAdapter(createClient,{url,publishableKey,persistSession=true}) {
   const endpoint=new URL(url);
   if(endpoint.protocol!=='https:' || !endpoint.hostname.endsWith('.supabase.co') ||
     endpoint.username || endpoint.password || endpoint.pathname!=='/' || endpoint.search || endpoint.hash ||
     typeof publishableKey!=='string' || !publishableKey.startsWith('sb_publishable_')) {
     throw new Error('Use a separate Supabase project HTTPS URL and publishable key only');
   }
-  const client=createClient(endpoint.origin,publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'moneycal-sync-dev-auth-v1'}});
+  const client=createClient(endpoint.origin,publishableKey,{auth:{persistSession,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'moneycal-sync-dev-auth-v1'}});
   function check(result) {if(result.error) throw new Error(result.error.message||'request failed');return result.data;}
   return {
     async signIn(email,password) {
@@ -31,7 +31,7 @@ export function createCloudAdapter(createClient,{url,publishableKey}) {
       if(!['applied','conflict'].includes(data?.status)) throw new Error('unknown response; keep original batch for retry');
       return data;
     },
-    async signOut() {check(await client.auth.signOut());},
+    async signOut() {check(await client.auth.signOut({scope:"local"}));},
   };
 }
 
