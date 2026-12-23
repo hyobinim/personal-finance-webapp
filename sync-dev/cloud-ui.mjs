@@ -34,6 +34,40 @@ function boot(){
  <div class="mc-error" id="mc-error" role="alert" hidden></div>
  </div>`;
  const $=id=>document.getElementById(id),show=(id,v)=>{$(id).hidden=!v};
+ const gate=document.createElement('section');
+ gate.id='mc-login-gate';gate.setAttribute('aria-label','pennymap 로그인');
+ gate.innerHTML=`<style>
+ #mc-login-gate{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:auto;padding:24px;box-sizing:border-box;background:radial-gradient(ellipse at 12% 8%,#e7dae9 0,transparent 55%),radial-gradient(ellipse at 90% 85%,#eedde1 0,transparent 45%),#f9f6fa;color:#35283c;font-family:inherit}
+ #mc-login-gate[hidden]{display:none!important}
+ #mc-login-gate .mc-gate-card{width:min(100%,420px);box-sizing:border-box;border-radius:32px;background:#fff;padding:36px 26px;text-align:center;border:1px solid #e3d8e7;box-shadow:0 20px 64px #6e50761c}
+ #mc-login-gate img{display:block;width:76px;height:76px;object-fit:contain;border-radius:18px;margin:0 auto 16px}
+ #mc-login-gate h1{font-size:32px;font-weight:800;letter-spacing:-1.5px;line-height:1.2;margin:0 0 18px}
+ #mc-login-gate p{font-size:15px;line-height:1.7;margin:0 0 22px;color:#6d6171;word-break:keep-all}
+ #mc-login-gate button{width:100%;min-height:52px;border-radius:14px;font-size:15px;font-weight:750;cursor:pointer}
+ #mc-login-gate .mc-google{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;border:1px solid #d8cddc;color:#35283c}
+ #mc-login-gate .mc-google:disabled{opacity:.6;cursor:wait}
+ #mc-login-gate .mc-guest{background:transparent;border:0;color:#796782;font-size:13px;margin-top:8px}
+ #mc-login-gate .mc-gate-status{min-height:22px;margin:0 0 12px;color:#775e80;font-size:13px}
+ #mc-login-gate small{display:block;color:#827586;font-size:11px;margin-top:16px;line-height:1.6}
+ </style><div class="mc-gate-card">
+ <img src="./pennymap-icon.png" alt=""><h1>pennymap</h1>
+ <p>내 돈의 흐름을 한곳에.<br>Google 계정으로 로그인하면 모든 기기에서 같은 가계부를 사용할 수 있어요.</p>
+ <div class="mc-gate-status" id="mc-gate-status" role="status" aria-live="polite">계정 확인 중…</div>
+ <form method="post" action="/api/auth/login"><button class="mc-google" id="mc-gate-google" type="submit" disabled><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.5-.1-3-.4-4.5H24v8.5h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-15.2Z"/><path fill="#34A853" d="M24 44c5.5 0 10-1.8 13.5-4.9l-6.6-5a12.5 12.5 0 0 1-18.6-7.2H5.5v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.3 27a12 12 0 0 1 0-6V16H5.5a20 20 0 0 0 0 16l6.8-5Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8A20 20 0 0 0 5.5 16l6.8 5A12 12 0 0 1 24 12Z"/></svg>Google 계정으로 시작하기</button></form>
+ <button class="mc-guest" id="mc-gate-guest" type="button" disabled>기기에서만 테스트하기 · 동기화 안 함</button>
+ <small>가상 데이터 전용 개발판입니다. 실제 금융정보는 입력하지 마세요.</small>
+ </div>`;
+ document.body.appendChild(gate);
+ let inertBefore=new Map(),overflowBefore='',gateOpen=false;
+ function setGate(open,message='',busy=false){
+   if(open&&!gateOpen){overflowBefore=document.body.style.overflow;inertBefore=new Map();for(const el of document.body.children){if(el===gate||el.tagName==='SCRIPT'||el.tagName==='STYLE')continue;inertBefore.set(el,el.inert);el.inert=true;}document.body.style.overflow='hidden';}
+   if(!open&&gateOpen){for(const [el,was] of inertBefore)el.inert=was;inertBefore.clear();document.body.style.overflow=overflowBefore;}
+   gateOpen=open;gate.hidden=!open;$('mc-gate-status').textContent=message;$('mc-gate-google').disabled=busy;$('mc-gate-guest').disabled=busy;
+ }
+ setGate(true,'계정 확인 중…',true);
+ $('mc-gate-guest').onclick=()=>setGate(false);
+ $('mc-gate-google').form.addEventListener('submit',()=>{$('mc-gate-google').disabled=true;$('mc-gate-guest').disabled=true;$('mc-gate-status').textContent='Google 로그인으로 이동 중…';});
+
  const err=message=>{$('mc-error').textContent=message;show('mc-error',Boolean(message));};
  const status=(key)=>{$('mc-sync-status').textContent=labels[key]??key;show('mc-conflict',key==='conflict');};
  const exportJSON=()=>{const blob=new Blob([JSON.stringify({format:'moneycal-json-v1',state:app.snapshot()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='pennymap-dev-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);};
@@ -65,10 +99,12 @@ function boot(){
      $('mc-account').textContent='Google 계정 연결 · 개발용';
      show('mc-account',true);show('mc-login',false);show('mc-config-open',false);show('mc-now',true);show('mc-logout',true);
      await session.run();
-   }catch(e){if(release)release();if(e.status!==401)err('계정 연결을 확인할 수 없어요. 기존 데이터는 유지됩니다.');status('개발판 · 기기에만 저장');}
+     setGate(false);
+   }catch(e){if(release)release();if(e.status!==401)err('계정 연결을 확인할 수 없어요. 기존 데이터는 유지됩니다.');status('개발판 · 기기에만 저장');if(gateOpen)setGate(true,e.status===401?(authFailed?'로그인을 완료하지 못했어요. 다시 시도해 주세요.':''):'연결을 확인한 뒤 다시 시도해 주세요.');}
    finally{loginBusy=false;}
  }
- if(new URL(location.href).searchParams.get('auth')==='failed'){err('Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.');history.replaceState(null,'',location.pathname);}
+ const authFailed=new URL(location.href).searchParams.get('auth')==='failed';
+ if(authFailed){err('Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.');history.replaceState(null,'',location.pathname);}
  reconnect();
  $('mc-now').onclick=()=>{if(!fatal)session?.run();};
  $('mc-logout').onclick=async()=>{
@@ -77,7 +113,7 @@ function boot(){
    $('mc-logout').disabled=true;
    try{
      await api.signOut();session.stop();const retained=session.hasUnsynced;if(!retained)journal.remove();delete window.__moneycalCloudCapture;app.replace(guest);if(retained)err('로그아웃 중 새 변경이 발생해 기기에 보존했습니다. 같은 계정으로 다시 로그인하면 이어서 동기화됩니다.');
-     session=null;api=null;unlock?.();unlock=null;show('mc-now',false);show('mc-logout',false);show('mc-config-open',true);show('mc-account',false);status('개발판 · 기기에만 저장');
+     session=null;api=null;unlock?.();unlock=null;show('mc-now',false);show('mc-logout',false);show('mc-config-open',true);show('mc-account',false);status('개발판 · 기기에만 저장');setGate(true,'로그아웃되었습니다.');
    }catch{err('로그아웃 처리가 완료되지 않았어요. 다시 시도해 주세요.');}
    finally{$('mc-logout').disabled=false;}
  };
@@ -99,7 +135,8 @@ function boot(){
    try{await session.acceptRemote();}catch{err('서버 기록을 가져오지 못했습니다. 기존 변경은 유지됩니다.');}
  };
  window.addEventListener('online',()=>{if(!fatal){if(session)session.run();else reconnect();}});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!fatal)session?.run();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!fatal){if(session)session.run();else if(gateOpen)reconnect();}});
+ window.addEventListener('focus',()=>{if(!fatal&&session)session.run();});
  setInterval(()=>{if(!document.hidden&&!fatal)session?.run();},15000);
  window.addEventListener('beforeunload',e=>{if(fatal){e.preventDefault();e.returnValue='';}});
  if('serviceWorker'in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
