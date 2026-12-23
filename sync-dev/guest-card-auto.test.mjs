@@ -1,0 +1,44 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
+test('guest defaults preserve existing custom data; card due dates automatically settle exactly once',()=>{
+  execFileSync(process.execPath,['build.mjs']);
+  const html=readFileSync('dist/index.html','utf8');
+  const slice=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i+1);assert.ok(i>=0&&j>i);return html.slice(i,j);};
+  const prefix=slice('    const STORAGE_KEY =','    let state = loadState();');
+  const card=slice('// Separate consumption from date-based','    let activeTab');
+  const dates=slice('    function generateInstallmentDates(','    let drawerCloseTimer;');
+  let raw=null;
+  vm.runInNewContext(prefix+'\nlet state; let currentMonth;\n'+card+dates+`
+    const newTypes=['국내주식','해외주식','ETF·펀드','채권','CMA·MMF','가상자산','기타 투자'];
+    const keys=s=>JSON.stringify(s.investTypes.map(t=>t.key));
+    assert.equal(keys(loadState()),JSON.stringify(newTypes));
+    const legacy=flowApplyPalette(getDefaultState());legacy.settings.excludeRecurringFromBudget=true;
+    put(legacy);assert.equal(keys(loadState()),JSON.stringify(newTypes));
+    legacy.settings.investInitByType.MMF=15000;put(legacy);
+    assert.equal(keys(loadState()),keys(legacy));assert.equal(loadState().settings.investInitByType.MMF,15000);
+    legacy.settings.investInitByType.MMF=0;legacy.investTypes[0].key='개인 투자';put(legacy);
+    assert.equal(keys(loadState()),keys(legacy));
+    state=getNewUserDefaultState();state.months=['2026-12','2027-01','2027-02'];
+    state.paymentMethods[0].init=1000000;Object.assign(state.paymentMethods[1],{isCreditCard:true,billingDay:5});
+    state.settings.cardCashRules={method2:{accountId:'method1',fromMonth:'2026-12'}};
+    state.entries=[{id:'p',date:'2026-12-23',method:'method2',category:'음식',amount:120000}];
+    syncCategoriesFromState();syncInvestTypesFromState();syncPaymentMethodsFromState();
+    let today='2027-01-04';localToday=()=>today;
+    const calc=()=>computeAllMonths();
+    assert.equal(calc()['2026-12'].totalSpend,120000);assert.equal(calc()['2026-12'].endTotal,1000000);
+    assert.equal(calc()['2027-01'].endTotal,1000000);assert.equal(cardOutstanding('2027-01'),120000);
+    const before=JSON.stringify(state);today='2027-01-05';
+    for(let i=0;i<3;i++){assert.equal(calc()['2027-01'].cashSpend,120000);assert.equal(calc()['2027-01'].endTotal,880000);assert.equal(calc()['2027-02'].endTotal,880000);}
+    assert.equal(cardOutstanding('2027-01'),0);assert.equal(JSON.stringify(state),before);
+    state.settings.cardCashPayments={adj:{id:'adj',cardId:'method2',accountId:'method1',entryIds:['p'],date:'2027-01-07',amount:125000}};
+    assert.equal(calc()['2027-01'].endTotal,1000000);today='2027-01-07';
+    assert.equal(calc()['2027-01'].endTotal,875000);assert.equal(effectiveCardPayments().length,1);
+    delete state.settings.cardCashPayments.adj;assert.equal(calc()['2027-01'].endTotal,880000);
+    state.months=['2026-12','2027-02'];assert.equal(calc()['2027-02'].endTotal,880000);
+    state.settings.cardCashRules.method2.fromMonth='2027-01';assert.equal(calc()['2026-12'].endTotal,880000);assert.equal(effectiveCardPayments().length,0);
+    assert.equal(calc()['2027-02'].endTotal,880000);
+  `,{Date,assert,put:s=>{raw=JSON.stringify(s)},localStorage:{getItem:()=>raw},console});
+});

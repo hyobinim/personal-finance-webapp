@@ -304,14 +304,36 @@ patch('    function getCurrentYearMonth() {', `    const NEW_USER_INVEST_TYPES =
     }
     function getCurrentYearMonth() {`);
 patch('if (!raw) return getDefaultState();','if (!raw) return getNewUserDefaultState();');
+// The guest shell used to auto-save an empty legacy default before the login gate.
+// Upgrade only an untouched legacy guest snapshot, never an account or a customized guest.
+
+
 patch('initial:()=>{const s=getDefaultState();','initial:()=>{const s=getNewUserDefaultState();');
 patch('return flowApplyPalette(s);}, replace:', 'return s;}, replace:');
 // Respect stored colors on guest reload, including custom and old categories.
 patch('        return flowApplyPalette(p);', `        const savedInvestColors = p.investTypes.map(t=>t.color);
         flowApplyPalette(p);
         p.investTypes.forEach((t,i)=>{ if(/^#[0-9a-f]{6}$/i.test(savedInvestColors[i] || '')) t.color=savedInvestColors[i]; });
+        // Only the exact, untouched pre-upgrade guest defaults are eligible.
+        const legacy = flowApplyPalette(getDefaultState());
+        legacy.settings.excludeRecurringFromBudget = true;
+        const canonical = x => x && typeof x==='object' ? Array.isArray(x) ? x.map(canonical) : Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])) : x;
+        const comparable = x => { const {months,...rest}=x; return JSON.stringify(canonical(rest)); };
+        if (comparable(p)===comparable(legacy)) {
+          const fresh=getNewUserDefaultState();
+          p.investTypes=fresh.investTypes;
+          p.settings.investInitByType=fresh.settings.investInitByType;
+        }
         return p;`);
 
+// A date rollover updates calculated balances, without writing synthetic transactions.
+patch("      setActiveTab('home');\n      populateSelectOptions(); renderAll();", `      setActiveTab('home');
+      populateSelectOptions(); renderAll();
+      let cardRenderedDate=localToday();
+      const refreshCardDate=()=>{if(cardRenderedDate===localToday()||document.hidden||document.querySelector('[id$="-modal"]:not(.hidden),#day-drawer:not(.hidden)'))return;cardRenderedDate=localToday();renderAll();};
+      window.addEventListener('focus',refreshCardDate);
+      document.addEventListener('visibilitychange',refreshCardDate);
+      setInterval(refreshCardDate,30000);`);
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,'index.html'),html);
 await build({entryPoints:[path.join(here,'cloud-ui.mjs')],bundle:true,minify:true,platform:'browser',format:'iife',outfile:path.join(out,'cloud-ui.bundle.js')});
