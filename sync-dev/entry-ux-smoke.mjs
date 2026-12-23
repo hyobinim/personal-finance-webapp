@@ -24,6 +24,16 @@ try{
   assert.equal(await today.count(),1);assert.equal(await today.getAttribute('data-date'),date);
   assert.equal(await today.evaluate(e=>getComputedStyle(e).outlineWidth),'1px');
   assert.equal(await today.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(167, 165, 168)');
+  if(name==='desktop'){
+    const rect=await today.boundingBox();
+    await p.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+    await p.mouse.down();
+    await p.waitForTimeout(200);
+    assert.equal(await today.evaluate(e=>getComputedStyle(e).transform),'none');
+    // Cancel the pointer without arming the date.
+    await p.mouse.move(0,0);await p.mouse.up();
+  }
+  assert.equal(await p.locator('#mobile-selected-day-panel').evaluate(e=>getComputedStyle(e).animationName),'none');
   async function open(){const trigger=today.locator(".day-date-trigger:visible");await trigger.click();assert.ok(await p.locator('#day-drawer').isHidden());await trigger.click();await p.locator('#entry-memo').waitFor({state:'visible'});assert.equal(await p.locator('#entry-id').inputValue(),'');}
   await open();
   assert.equal(await today.evaluate(e=>getComputedStyle(e).boxShadow),"none");
@@ -68,10 +78,77 @@ try{
     await p.locator('.calendar-blank-add').first().click();assert.equal(await p.locator('#entry-date').inputValue(),date);
     await p.locator('#btn-close-drawer').click();await p.locator('#day-drawer').waitFor({state:'hidden'});
   }
+  if(name!=='desktop'){
+    const cdp=await ctx.newCDPSession(p);
+    const grid=p.locator('#calendar-grid'), title=p.locator('#calendar-title');
+    async function swipe(dx,dy){
+      await grid.scrollIntoViewIfNeeded();
+      const r=await grid.boundingBox(), v=p.viewportSize();
+      const x=Math.round(Math.min(r.x+r.width-20,Math.max(r.x+20,r.x+r.width/2-dx/2)));
+      const y=Math.round(Math.min(v.height-150,Math.max(150,r.y+Math.min(r.height/2,200)-dy/2)));
+      assert.ok(x>=r.x&&x<=r.x+r.width&&y>=r.y&&y<=r.y+r.height);
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+      for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/8,y:y+dy*i/8,id:1}]});
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await p.waitForTimeout(400);
+      assert.ok(await p.locator('#day-drawer').isHidden());
+    }
+    const original=await title.textContent(), snapshot=await p.evaluate(()=>window.__moneycalApp.snapshot());
+    const advance=!(await p.locator('#btn-next-month').isDisabled());
+    if(advance){
+      await swipe(-130,0);assert.notEqual(await title.textContent(),original);
+      await swipe(130,0);assert.equal(await title.textContent(),original);
+    }else{
+      assert.ok(!(await p.locator('#btn-prev-month').isDisabled()));
+      await swipe(130,0);assert.notEqual(await title.textContent(),original);
+      await swipe(-130,0);assert.equal(await title.textContent(),original);
+    }
+    await swipe(0,-95);assert.equal(await title.textContent(),original);
+    assert.deepEqual(await p.evaluate(()=>window.__moneycalApp.snapshot()),snapshot);
+    console.log('PASS',name,'horizontal touch gestures both directions, vertical gesture unchanged, no drawer activation or data changes');
+    await cdp.detach();
+  }
   const after=await p.evaluate(()=>window.__moneycalApp.snapshot().entries);
   assert.equal(after.length,2);assert.equal(after.find(e=>e.id===first.id).amount,1500);assert.equal(after.find(e=>e.id===second.id).amount,2500);
   assert.deepEqual(errors,[]);await p.reload();await p.locator('#mc-gate-guest').click();
   assert.equal(await p.evaluate(()=>window.__moneycalApp.snapshot().entries.length),2);
+  if(name==='desktop'){
+    // A changing transaction/remote snapshot must update both the ranks and chart data.
+    await p.evaluate(()=>{
+      const s=window.__moneycalApp.snapshot();
+      const date=document.querySelector('.day-cell[aria-current="date"]').dataset.date;
+      const method=s.paymentMethods[0].id;
+      s.budgets={교통:10000,카페:100000,음식:20000};
+      s.entries=[
+        {id:'rank-a',date,memo:'교통 QA',category:'교통',method,amount:9000},
+        {id:'rank-b',date,memo:'카페 QA',category:'카페',method,amount:30000},
+        {id:'rank-c',date,memo:'음식 QA',category:'음식',method,amount:25000},
+      ];
+      s.settings.investInitByType={MMF:100,ISA:300,토스ETF:200};
+      window.__moneycalApp.replace(s);
+    });
+    const budgetLabels=()=>p.locator('#budget-summary-body [data-target-width]').evaluateAll(bars=>bars.slice(1).map(bar=>bar.parentElement.previousElementSibling.firstElementChild.textContent));
+    assert.deepEqual(await budgetLabels(),['음식','교통','카페']);
+    await p.locator('.bottom-tab-btn[data-tab="stats"]').click();
+    await p.waitForFunction(()=>Chart.getChart('category-chart')&&Chart.getChart('invest-chart'));
+    const chartLabels=id=>p.evaluate(id=>Array.from(Chart.getChart(id).data.labels),id);
+    const listLabels=id=>p.locator('#'+id+' > div > div:first-child > div:first-child > span:last-child').allTextContents();
+    assert.deepEqual(await chartLabels('category-chart'),['카페','음식','교통']);
+    assert.deepEqual((await listLabels('category-breakdown-list')).slice(0,3),['카페','음식','교통']);
+    assert.deepEqual(await chartLabels('invest-chart'),['ISA','토스ETF','MMF']);
+    assert.deepEqual((await listLabels('invest-breakdown-list')).slice(0,3),['ISA','토스ETF','MMF']);
+    await p.evaluate(()=>{
+      const s=window.__moneycalApp.snapshot();
+      s.entries.find(e=>e.id==='rank-a').amount=40000;
+      s.settings.investInitByType.MMF=500;
+      window.__moneycalApp.replace(s);
+    });
+    assert.deepEqual(await budgetLabels(),['교통','음식','카페']);
+    assert.deepEqual(await chartLabels('category-chart'),['교통','카페','음식']);
+    assert.deepEqual(await chartLabels('invest-chart'),['MMF','ISA','토스ETF']);
+    assert.deepEqual((await listLabels('invest-breakdown-list')).slice(0,3),['MMF','ISA','토스ETF']);
+    console.log('PASS budget usage above 100%, spend/invest descending chart and list, automatic reordering after state replacement');
+  }
   console.log('PASS',name,'touch-safe fonts, today border, valid auto-close, invalid stays open, two-tap add, blank add, explicit list add, direct editing without duplicates, persistence');
   await ctx.close();
  }
