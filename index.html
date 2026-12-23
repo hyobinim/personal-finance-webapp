@@ -451,31 +451,73 @@
     const DEFAULT_MONTHS = ['2026-12','2027-01','2027-02','2027-03','2027-04','2027-05','2027-06','2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'];
     const DEFAULT_CATEGORIES = [
       { key: '수입',      type: 'income',   color: '#566B6B', bg: '#EFF3F3', text: '#425454', border: '#CFDCDC' },
-      { key: '투자',      type: 'invest',   color: '#483E42', bg: '#EEE9EC', text: '#483E42', border: '#D0CBC3' },
-      { key: '교통',      type: 'spending', color: '#85787E', bg: '#F2EEF0', text: '#5A4F54', border: '#E1DCDF' },
-      { key: '대금',      type: 'spending', color: '#6E6066', bg: '#EFEBEE', text: '#483E42', border: '#DDD6D9' },
-      { key: '여행',      type: 'spending', color: '#988A90', bg: '#F3EFF1', text: '#605359', border: '#E1DCDF' },
-      { key: '문화생활',  type: 'spending', color: '#6E6368', bg: '#F0ECEE', text: '#4D4247', border: '#DFD8DC' },
-      { key: '카페',      type: 'spending', color: '#ABA0A5', bg: '#F4F0F2', text: '#63565C', border: '#E2DCDF' },
-      { key: '음식',      type: 'spending', color: '#8E8086', bg: '#F2EEEF', text: '#5A4D53', border: '#E0DADF' },
-      { key: '술',        type: 'spending', color: '#5A4F54', bg: '#EEE9EC', text: '#3F363A', border: '#D2CBD0' },
-      { key: '생일',      type: 'spending', color: '#BFB5B9', bg: '#F5F1F3', text: '#6E6066', border: '#E1DCE0' },
-      { key: '쇼핑',      type: 'spending', color: '#786A70', bg: '#F0ECEE', text: '#5A4F54', border: '#DDD6DB' },
-      { key: '병원/미용', type: 'spending', color: '#9F9197', bg: '#F3EFF1', text: '#5D5056', border: '#E0DADF' },
-      { key: '생활',      type: 'spending', color: '#B3A6AC', bg: '#F5F2F3', text: '#6E6066', border: '#E1DCDF' },
-      { key: '교육',      type: 'spending', color: '#65585E', bg: '#EFEBEE', text: '#42393D', border: '#DDD6D9' },
+      { key: '투자',      type: 'invest',   color: '#754b78', bg: '#eee9ef', text: '#513555', border: '#d3c5d4' },
+      { key: '교통',      type: 'spending', color: '#a281a3', bg: '#f4f0f4', text: '#68516b', border: '#e1d7e2' },
+      { key: '대금',      type: 'spending', color: '#8b6175', bg: '#f1ecee', text: '#5c4053', border: '#daccd3' },
+      { key: '여행',      type: 'spending', color: '#a5a0bb', bg: '#f4f4f7', text: '#6a6178', border: '#e2e1e9' },
+      { key: '문화생활',  type: 'spending', color: '#e8b9a8', bg: '#fcf7f5', text: '#8d6e6e', border: '#f8e9e3' },
+      { key: '카페',      type: 'spending', color: '#754b78', bg: '#eee9ef', text: '#513555', border: '#d3c5d4' },
+      { key: '음식',      type: 'spending', color: '#c4aac8', bg: '#f8f5f8', text: '#7a667f', border: '#ece4ed' },
+      { key: '술',        type: 'spending', color: '#d3a0b2', bg: '#faf4f6', text: '#826173', border: '#f1e1e6' },
+      { key: '생일',      type: 'spending', color: '#d0a68c', bg: '#f9f4f1', text: '#80645f', border: '#f0e3da' },
+      { key: '쇼핑',      type: 'spending', color: '#a66e91', bg: '#f4eef2', text: '#6a4762', border: '#e3d1dc' },
+      { key: '병원/미용', type: 'spending', color: '#bfa2aa', bg: '#f7f4f5', text: '#77626f', border: '#ebe1e4' },
+      { key: '생활',      type: 'spending', color: '#c1a88c', bg: '#f8f5f1', text: '#79655f', border: '#ebe3da' },
+      { key: '교육',      type: 'spending', color: '#7f668e', bg: '#f0edf1', text: '#564360', border: '#d6cedb' },
     ];
     const SPENDING_PALETTE = DEFAULT_CATEGORIES.filter(c => c.type === 'spending').map(({ color, bg, text, border }) => ({ color, bg, text, border }));
     const INCOME_TYPES = ['월급', '용돈', '기타'];
     const DEFAULT_INVEST_TYPES = [
-      { key: 'MMF',      color: '#3F363A' },
-      { key: 'ISA',      color: '#5A4F54' },
-      { key: '토스ETF',  color: '#65585E' },
-      { key: '토스국장', color: '#85787E' },
-      { key: '토스미장', color: '#9F9197' },
-      { key: '외화',     color: '#C8BFC3' },
+      { key: 'MMF',      color: '#a281a3' },
+      { key: 'ISA',      color: '#c4aac8' },
+      { key: '토스ETF',  color: '#a66e91' },
+      { key: '토스국장', color: '#e8b9a8' },
+      { key: '토스미장', color: '#754b78' },
+      { key: '외화',     color: '#d3a0b2' },
     ];
-    const INVEST_PALETTE = ['#3F363A','#5A4F54','#65585E','#85787E','#9F9197','#C8BFC3','#6E6368','#988A90'];
+    const INVEST_PALETTE = ["#a281a3","#e8b9a8","#754b78","#c4aac8","#d3a0b2","#a66e91","#c1a88c","#8b809e","#bfa2aa","#8b6175","#a5a0bb","#d0a68c"];
+
+    // FLOW final palette — shared by category tags, chart slices and bars.
+    const FLOW_SPEND_COLORS = {"교통":"#a281a3","문화생활":"#e8b9a8","카페":"#754b78","음식":"#c4aac8","술":"#d3a0b2","쇼핑":"#a66e91","병원/미용":"#bfa2aa","생활":"#c1a88c","편의점":"#8b809e","대금":"#8b6175","여행":"#a5a0bb","생일":"#d0a68c","교육":"#7f668e"};
+    const FLOW_INVEST_COLORS = {"CMA/MMF":"#a281a3","국내ETF":"#e8b9a8","해외ETF":"#754b78","ISA":"#c4aac8","외화예금":"#d3a0b2","MMF":"#a281a3","토스국장":"#e8b9a8","토스미장":"#754b78","토스ETF":"#a66e91","외화":"#d3a0b2"};
+    const FLOW_COLOR_POOL = ["#a281a3","#e8b9a8","#754b78","#c4aac8","#d3a0b2","#a66e91","#bfa2aa","#c1a88c","#8b809e","#8b6175","#a5a0bb","#d0a68c","#7f668e"];
+    function flowColorStyle(color) {
+      const raw = color.slice(1);
+      const rgb = [0,2,4].map(i=>parseInt(raw.slice(i,i+2),16));
+      const blend = (target,w) => '#' + rgb.map((n,i)=>Math.round(n*w+target[i]*(1-w)).toString(16).padStart(2,'0')).join('');
+      return {color,bg:blend([255,255,255],.12),text:blend([42,29,47],.52),border:blend([255,255,255],.32)};
+    }
+    function flowNextColor(items,pool) {
+      const used = new Set(items.map(x=>String(x.color||'').toLowerCase()));
+      return pool.find(c=>!used.has(c)) || pool[items.length%pool.length];
+    }
+    function flowApplyPalette(p) {
+      // Preserve all keys, entries, accounts, settings, budgets and balances.
+      // Existing custom category names receive an unused color from the same family.
+      const assigned = new Set(Object.keys(FLOW_SPEND_COLORS).filter(k=>p.categories.some(c=>c.type==='spending'&&c.key===k)).map(k=>FLOW_SPEND_COLORS[k]));
+      let extra = 0;
+      p.categories.forEach(c=>{
+        if(c.type==='invest') {Object.assign(c,flowColorStyle('#754b78'));return;}
+        if(c.type!=='spending') return;
+        const known = Object.prototype.hasOwnProperty.call(FLOW_SPEND_COLORS,c.key) ? FLOW_SPEND_COLORS[c.key] : null;
+        const color=known||FLOW_COLOR_POOL.find(v=>!assigned.has(v))||FLOW_COLOR_POOL[extra++%FLOW_COLOR_POOL.length];
+        assigned.add(color);Object.assign(c,flowColorStyle(color));
+      });
+      const used = new Set(p.investTypes.filter(t=>Object.prototype.hasOwnProperty.call(FLOW_INVEST_COLORS,t.key)).map(t=>FLOW_INVEST_COLORS[t.key]));
+      let i=0;
+      p.investTypes.forEach(t=>{
+        const known = Object.prototype.hasOwnProperty.call(FLOW_INVEST_COLORS,t.key) ? FLOW_INVEST_COLORS[t.key] : null;
+        const color = known||INVEST_PALETTE.find(v=>!used.has(v))||INVEST_PALETTE[i++%INVEST_PALETTE.length];
+        used.add(color);t.color=color;
+      });
+      return p;
+    }
+    function flowBarText(hex) {
+      const bytes=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255);
+      const l=bytes.map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));
+      return .2126*l[0]+.7152*l[1]+.0722*l[2]>.179?'#211923':'#FFFFFF';
+    }
+
 
     const DEFAULT_PAYMENT_METHODS = [
       { id: 'method1', name: '내계좌', init: 0, includeInTotal: true, isCreditCard: false, billingDay: null },
@@ -510,14 +552,14 @@
         months: [...DEFAULT_MONTHS],
         categories: [
           ...DEFAULT_CATEGORIES.map(c => ({ ...c })),
-          { key: '편의점', type: 'spending', color: '#92858B', bg: '#F2EEF0', text: '#574B50', border: '#DED8DB' },
+          { key: '편의점', type: 'spending', color: '#8b809e', bg: '#f1f0f3', text: '#5c5069', border: '#dad6e0' },
         ],
         investTypes: [
-          { key: 'CMA/MMF',  color: '#3F363A' },
-          { key: '국내ETF',  color: '#5A4F54' },
-          { key: '해외ETF',  color: '#786A70' },
-          { key: 'ISA',      color: '#9F9197' },
-          { key: '외화예금', color: '#C8BFC3' },
+          { key: 'CMA/MMF',  color: '#a281a3' },
+          { key: '국내ETF',  color: '#e8b9a8' },
+          { key: '해외ETF',  color: '#754b78' },
+          { key: 'ISA',      color: '#c4aac8' },
+          { key: '외화예금', color: '#d3a0b2' },
         ],
         paymentMethods: [
           { id: 'method1', name: '주거래 통장', init: 1850000, includeInTotal: true,  isCreditCard: false, billingDay: null },
@@ -623,7 +665,7 @@
           if (!p.paymentMethods.length) p.paymentMethods = DEFAULT_PAYMENT_METHODS.map(m => ({ ...m }));
         }
         p.months.sort();
-        return p;
+        return flowApplyPalette(p);
       } catch (e) { return getDefaultState(); }
     }
     function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
@@ -1022,8 +1064,8 @@
             <span class="font-bold tabular-nums shrink-0 ${over ? 'text-[#844E55]' : 'text-[#2C2629]'}">${over ? fmtWon(Math.abs(remain)) + ' 초과' : fmtWon(remain)}</span>
           </div>
           <div class="relative h-5 rounded-full bg-[#EEE9EC] overflow-hidden">
-            <div class="h-full rounded-full ${over && mcReplayHomeAnim ? 'mc-over-pulse' : ''}" data-target-width="${pctBar}%" style="width:${mcReplayHomeAnim && !mcReducedMotion() ? '0%' : pctBar + '%'};background:${over ? '#965C63' : '#8D7F85'};transition:width 760ms cubic-bezier(0.22,1,0.36,1)"></div>
-            <span class="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums" style="color:${pctBar >= 54 ? '#FFFFFF' : '#2C2629'}">${fmtPct(pctRaw)}</span>
+            <div class="h-full rounded-full ${over && mcReplayHomeAnim ? 'mc-over-pulse' : ''}" data-target-width="${pctBar}%" style="width:${mcReplayHomeAnim && !mcReducedMotion() ? '0%' : pctBar + '%'};background:${over ? '#965C63' : (CATEGORY_MAP[item.key]?.color || '#a281a3')};transition:width 760ms cubic-bezier(0.22,1,0.36,1)"></div>
+            <span class="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums" style="color:${pctBar >= 54 ? flowBarText(over ? '#965C63' : (CATEGORY_MAP[item.key]?.color || '#a281a3')) : '#2C2629'}">${fmtPct(pctRaw)}</span>
           </div>
         </div>`;
       }).join('');
@@ -1032,7 +1074,7 @@
         <div class="space-y-2.5">
           <div class="text-2xl font-bold tabular-nums tracking-tight ${totalOver ? 'text-[#844E55]' : 'text-[#2C2629]'}">${totalOver ? fmtWon(Math.abs(totalRemain)) + ' 초과' : fmtWon(totalRemain) + ' 남음'}</div>
           <div class="relative h-6 rounded-full bg-[#EEE9EC] overflow-hidden">
-            <div class="h-full rounded-full ${totalOver && mcReplayHomeAnim ? 'mc-over-pulse' : ''}" data-target-width="${totalPctBar}%" style="width:${mcReplayHomeAnim && !mcReducedMotion() ? '0%' : totalPctBar + '%'};background:${totalOver ? '#965C63' : '#8D7F85'};transition:width 760ms cubic-bezier(0.22,1,0.36,1)"></div>
+            <div class="h-full rounded-full ${totalOver && mcReplayHomeAnim ? 'mc-over-pulse' : ''}" data-target-width="${totalPctBar}%" style="width:${mcReplayHomeAnim && !mcReducedMotion() ? '0%' : totalPctBar + '%'};background:${totalOver ? '#965C63' : '#754b78'};transition:width 760ms cubic-bezier(0.22,1,0.36,1)"></div>
             <span class="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums" style="color:${totalPctBar >= 54 ? '#FFFFFF' : '#2C2629'}">${fmtPct(totalPctRaw)}</span>
           </div>
           <div class="flex items-center justify-between text-[11px] text-[#6E6368] tabular-nums">
@@ -1770,8 +1812,8 @@
       document.getElementById('new-method-name').addEventListener('keydown',e=>{
         if(e.key==='Enter'){e.preventDefault();document.getElementById('btn-add-method').click();}
       });
-      document.getElementById('btn-add-category').addEventListener('click',()=>{const inp=document.getElementById('new-category-name'),n=inp.value.trim();if(!n)return;tempCats.push({key:n,originalKey:null,type:'spending',...SPENDING_PALETTE[tempCats.length%SPENDING_PALETTE.length]});tempBudgets[n]=0;inp.value='';renderTempCats();renderTempBudgets();});
-      document.getElementById('btn-add-invest-type').addEventListener('click',()=>{const inp=document.getElementById('new-invest-name'),n=inp.value.trim();if(!n)return;tempInvs.push({key:n,originalKey:null,color:INVEST_PALETTE[tempInvs.length%INVEST_PALETTE.length],init:0});inp.value='';renderTempInvs();updateInvPreview();});
+      document.getElementById('btn-add-category').addEventListener('click',()=>{const inp=document.getElementById('new-category-name'),n=inp.value.trim();if(!n)return;tempCats.push({key:n,originalKey:null,type:'spending',...flowColorStyle(flowNextColor(tempCats,FLOW_COLOR_POOL))});tempBudgets[n]=0;inp.value='';renderTempCats();renderTempBudgets();});
+      document.getElementById('btn-add-invest-type').addEventListener('click',()=>{const inp=document.getElementById('new-invest-name'),n=inp.value.trim();if(!n)return;tempInvs.push({key:n,originalKey:null,color:flowNextColor(tempInvs,INVEST_PALETTE),init:0});inp.value='';renderTempInvs();updateInvPreview();});
       document.getElementById('settings-form').addEventListener('submit',e=>{
         e.preventDefault();
         const nextMethods=[];
