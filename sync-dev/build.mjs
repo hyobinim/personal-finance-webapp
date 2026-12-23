@@ -236,6 +236,56 @@ patch('</head>', '<style id="pennymap-budget-percent">#budget-total-percent{posi
 patch('<table class="w-full text-xs sm:text-[13px] text-left">','<table id="asset-flow-table" class="w-full text-xs sm:text-[13px] text-left">');
 patch('</head>', '<style id="pennymap-asset-flow-padding">#asset-flow-table tr > :first-child{padding-left:clamp(8px,1.2vw,14px)}#asset-flow-table tr > :last-child{padding-right:clamp(8px,1.2vw,14px)}</style></head>');
 
+// Preserve the existing type scale; only reduce values that exceed their actual available width.
+patch('</head>', `<style id="pennymap-adaptive-amounts">
+#kpi-assets .grid-cols-3 > div {min-width:0}
+#kpi-assets .tabular-nums, #kpi-flow .tabular-nums, #budget-summary-body .tabular-nums,
+#monthly-feed-view .tabular-nums, #mobile-selected-day-panel .tabular-nums,
+#drawer-entries-list .tabular-nums, #category-breakdown-list .tabular-nums, #invest-breakdown-list .tabular-nums,
+#analytics-total-spend, #analytics-total-invest {overflow-wrap:anywhere;max-width:100%}
+#kpi-flow .flex.tabular-nums {flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+#kpi-flow .flex.tabular-nums > span {max-width:100%}
+#kpi-flow .flex.items-center.justify-between:has(> .flex.tabular-nums) {flex-wrap:wrap}
+#budget-summary-body .flex.items-center.justify-between,
+#category-breakdown-list .flex.justify-between, #invest-breakdown-list .flex.justify-between {flex-wrap:wrap}
+#asset-flow-table td,#asset-flow-table th {overflow-wrap:anywhere}
+#asset-flow-table td:not(:first-child),#asset-flow-table th:not(:first-child) {font-variant-numeric:tabular-nums}
+</style></head>`);
+patch('    function renderAll() {', `    let moneyFitFrame = 0;
+    function scheduleMoneyFit() {
+      if (moneyFitFrame) return;
+      moneyFitFrame = requestAnimationFrame(() => {
+        moneyFitFrame = 0;
+        for (const id of ['mc-kpi-total','mc-kpi-income','mc-kpi-spend','mc-kpi-invest']) {
+          const el = document.getElementById(id);
+          if (!el || !el.clientWidth) continue;
+          el.style.fontSize = ''; el.style.whiteSpace = '';
+          // Measure the actual formatted value, preserving the normal size unless it needs space.
+          const normal = parseFloat(getComputedStyle(el).fontSize);
+          el.style.whiteSpace = 'nowrap';
+          for(let size=normal;el.scrollWidth>el.clientWidth && size>10;){
+            size=Math.max(10,size-1);el.style.fontSize=size+'px';
+          }
+          if(el.scrollWidth>el.clientWidth)el.style.whiteSpace='normal';
+        }
+        const table = document.getElementById('asset-flow-table');
+        if (table && table.clientWidth && table.parentElement.clientWidth) {
+          table.style.fontSize='';
+          const normal=parseFloat(getComputedStyle(table).fontSize);
+          for(let size=normal;table.scrollWidth>table.parentElement.clientWidth+1&&size>10;){
+            size=Math.max(10,size-1);table.style.fontSize=size+'px';
+          }
+        }
+      });
+    }
+    function renderAll() {
+      scheduleMoneyFit();`);
+patch("      const swipeGrid = document.getElementById('calendar-grid');", `      const moneyObserver = new MutationObserver(scheduleMoneyFit);
+      moneyObserver.observe(document.getElementById('kpi-assets'),{childList:true,subtree:true,characterData:true});
+      window.addEventListener('resize',scheduleMoneyFit,{passive:true});
+      const swipeGrid = document.getElementById('calendar-grid');`);
+patch("    function setActiveTab(tab) {\n      calendarArmedDate = null;", "    function setActiveTab(tab) {\n      calendarArmedDate = null; scheduleMoneyFit();");
+
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,'index.html'),html);
 await build({entryPoints:[path.join(here,'cloud-ui.mjs')],bundle:true,minify:true,platform:'browser',format:'iife',outfile:path.join(out,'cloud-ui.bundle.js')});
