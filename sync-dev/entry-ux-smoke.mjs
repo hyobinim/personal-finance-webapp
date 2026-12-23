@@ -24,7 +24,7 @@ try{
   assert.equal(await today.count(),1);assert.equal(await today.getAttribute('data-date'),date);
   assert.equal(await today.evaluate(e=>getComputedStyle(e).outlineWidth),'1px');
   assert.equal(await today.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(167, 165, 168)');
-  async function open(){await today.click();if(await p.locator('#btn-mobile-add-entry').isVisible())await p.locator('#btn-mobile-add-entry').click();await p.locator('#entry-memo').waitFor({state:'visible'});}
+  async function open(){await today.locator(".day-date-trigger:visible").click();if(await p.locator('#btn-mobile-add-entry').isVisible())await p.locator('#btn-mobile-add-entry').click();await p.locator('#entry-memo').waitFor({state:'visible'});}
   await open();
   assert.equal(await today.evaluate(e=>getComputedStyle(e).boxShadow),"none");
   const fontSizes=await p.locator('#entry-form input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]),#entry-form select,#entry-form textarea').evaluateAll(es=>es.map(e=>parseFloat(getComputedStyle(e).fontSize)));
@@ -38,9 +38,28 @@ try{
   await p.locator('#entry-memo').fill('QA '+name+' 두 번째 거래');await p.locator('#entry-amount').fill('2000');
   await p.locator('#btn-submit-entry').click();await p.locator('#day-drawer').waitFor({state:'hidden'});
   assert.equal(await p.evaluate(()=>window.__moneycalApp.snapshot().entries.length),2);
+  const entries=await p.evaluate(()=>window.__moneycalApp.snapshot().entries);
+  const first=entries.find(e=>e.memo.includes('첫 거래')),second=entries.find(e=>e.memo.includes('두 번째 거래'));
+  const directCalendar=name==='phone'?p.locator('#mobile-selected-day-panel .mobile-day-entry').filter({hasText:'두 번째 거래'}):today.locator('.calendar-entry-edit').filter({hasText:'두 번째 거래'});
+  if(name==='phone')await today.locator('.day-date-trigger:visible').click();
+  await directCalendar.click();
+  assert.equal(await p.locator('#entry-id').inputValue(),second.id);
+  assert.equal(await p.locator('#entry-amount').inputValue(),'2,000');
+  assert.equal(await p.locator('#btn-submit-entry').textContent(),'수정 내용 저장');
+  await p.locator('#entry-amount').fill('2500');
+  await p.locator('#btn-submit-entry').click();
+  await p.locator('#btn-close-drawer').click();await p.locator('#day-drawer').waitFor({state:'hidden'});
+  await p.locator('.view-mode-btn[data-view="list"]').click();
+  await p.locator('.feed-entry-btn').filter({hasText:'첫 거래'}).click();
+  assert.equal(await p.locator('#entry-id').inputValue(),first.id);
+  assert.equal(await p.locator('#entry-amount').inputValue(),'1,000');
+  await p.locator('#entry-amount').fill('1500');await p.locator('#btn-submit-entry').click();
+  await p.locator('#btn-close-drawer').click();await p.locator('#day-drawer').waitFor({state:'hidden'});
+  const after=await p.evaluate(()=>window.__moneycalApp.snapshot().entries);
+  assert.equal(after.length,2);assert.equal(after.find(e=>e.id===first.id).amount,1500);assert.equal(after.find(e=>e.id===second.id).amount,2500);
   assert.deepEqual(errors,[]);await p.reload();await p.locator('#mc-gate-guest').click();
   assert.equal(await p.evaluate(()=>window.__moneycalApp.snapshot().entries.length),2);
-  console.log('PASS',name,'touch-safe fonts, today border, valid auto-close, invalid stays open, persistence');
+  console.log('PASS',name,'touch-safe fonts, today border, valid auto-close, invalid stays open, direct calendar/list editing without duplicates, persistence');
   await ctx.close();
  }
 }finally{await browser.close();server.close();}
