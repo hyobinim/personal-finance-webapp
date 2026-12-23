@@ -4,7 +4,7 @@
 
 **기간:** 2026.12.21–23 · **프로젝트:** [pennymap](../README.md) · **최신 사이트:** [pennymap](https://flow-mauve-finance.actualstone33.chatgpt.site)
 
-이 문서는 가계부 웹앱 본체와 구분되는 소개 사이트의 기획·UX 결정·모션 구현·검증 과정을 기록한다. 2026.12.23 공유 설정에서 사이트의 공개 상태를 확인했다. 외부 열람자는 소개 사이트와 [공개 가상 데이터 웹앱](../index.html), 아래 개발 이력에서 기능을 확인할 수 있다.
+이 문서는 가계부 웹앱 본체와 구분되는 소개 사이트의 기획·UX 결정·모션 구현·검증 과정을 기록한다. 2026.12.23 공유 설정에서 사이트의 공개 상태를 확인했다. 외부 열람자는 소개 사이트와 [공개 가상 데이터 웹앱](https://flow-mauve-finance.actualstone33.chatgpt.site/demo/), 아래 개발 이력에서 기능을 확인할 수 있다.
 
 ## 문제 정의
 
@@ -54,12 +54,12 @@
 ## 공개 자료
 
 - [기능 개선 및 트러블슈팅](../CHANGELOG.md)
-- [가상 데이터 웹앱](../index.html) · [빈 템플릿](../blank.html)
+- [가상 데이터 웹앱 실행](https://flow-mauve-finance.actualstone33.chatgpt.site/demo/) · [빈 템플릿 실행](https://flow-mauve-finance.actualstone33.chatgpt.site/template/) · [가상 HTML 소스](../index.html) · [빈 HTML 소스](../blank.html)
 - [Notion 포트폴리오](https://app.notion.com/43d6a51db6198150a6cacda2e9ec6036)
 
 사용자가 직접 문제를 정의하고 시연을 평가한 뒤 다음 개선 방향을 결정했으며, AI를 활용해 구현·수정·검증했다. 외부 사용자의 성과 수치나 시장 비교 우위를 임의로 제시하지 않았다.
 
-## 최종 소개 사이트 업데이트 · 2026.12.23
+## 이전 소개 사이트 업데이트 · 2026.12.23 (v13)
 
 - 이름: pennymap (penny + map). 초기 MoneyCal·FLOW는 개발 기록으로 보존.
 - 기능별 단순화된 모형 대신 실제 가상 데이터 웹앱 화면으로 설명. 복잡한 설정은 사용자가 직접 다음 단계로 진행하고, 별도의 조작 버튼 없이 조작 가능. 굳이 조작법이 필요하지 않은 통계는 기능 설명과 실제 차트 모션에 집중.
@@ -67,4 +67,14 @@
 - 시연 영역 하단 흰 여백: 바깥 프레임의 명시적 높이와 내부 스크롤 루트, 고정 탭바, iframe 준비·재시도 상태를 적용하고 브라우저에서 높이 정합성을 확인. iPad 실기기 재검증 필요.
 - 사용자가 직접 고른 **민트 글래스 지도 + 샴페인 골드 동전** 아이콘을 브랜드에 반영. 모브 앱 UI 및 기존 모션은 유지.
 - 향후 개선 계획에 색상 팔레트 선택의 즉각 반영, 여러 기기 동기화, 백업·복구, 월간 비교 분석을 제시. 계획이며 현재 공개 사이트의 기능과 구분한다.
-- 최신 공개 사이트: [pennymap](https://flow-mauve-finance.actualstone33.chatgpt.site) · [브랜드 아이콘](pennymap-icon.webp). 공개 버전 13 배포 확인.
+- 당시 공개 사이트: [pennymap](https://flow-mauve-finance.actualstone33.chatgpt.site) · [브랜드 아이콘](pennymap-icon.webp). 공개 버전 13 배포 확인.
+
+## 2026.12.23 · 소개 사이트 v15–v16: 계정 동기화의 제품 소개 및 공개 체험 분리
+
+- v15: 개인 실사용으로 전환된 Google 로그인·기기 간 자동 동기화를 향후 계획에서 현재 기능으로 이동했다. 실제 가상 데이터 기반 데스크톱/모바일 화면, 하단 계정 조작, 오프라인 재시도·계정별 데이터 분리·JSON 백업을 소개했다.
+- 실사용 앱 CTA는 Cloudflare 배포 주소로 연결하고, 로그인 없는 가상 데이터 체험은 분리했다. 기존 11개 시연 프레임 파일, 모션 스크립트와 금융 앱 원본은 유지했다. 사용자 본인의 iPhone·iPad 동기화 성공 확인은 기존 실사용 검증 기록에 근거한다.
+- v16: GitHub의 최신 공개 `blank.html`을 바이트 단위 동일하게 복제해 독립 실행 경로 `/template/`를 추가했다. 가상 데이터와 빈 템플릿은 서로 다른 localStorage 키를 사용한다. 두 공개 경로는 인증이나 클라우드 계정 연결 없이 실행된다.
+- 검증: v16 공개 배포 성공, 실제 브라우저에서 가상 데이터 홈 및 빈 템플릿의 총자산 0원, 홈/가계부/통계 탭 표시와 로그인 화면 없이 열리는 것을 확인했다. 모든 기기에서의 기능 전체 회귀 검증은 이번 변경 범위가 아니다.
+- [동기화 소개](https://flow-mauve-finance.actualstone33.chatgpt.site/#sync) · [가상 데이터 체험](https://flow-mauve-finance.actualstone33.chatgpt.site/demo/) · [빈 템플릿 실행](https://flow-mauve-finance.actualstone33.chatgpt.site/template/) · [개인 실사용 앱](https://pennymap-sync-dev.hyobinim18.workers.dev/)
+- 기존 실제 데이터·Supabase·Cloudflare 앱·금융 계산 및 UI 코드는 이번 포트폴리오 수정에서 변경하지 않았다. 공개 체험판은 브라우저 로컬 저장이며 실사용 계정과 동기화하지 않는다.
+
