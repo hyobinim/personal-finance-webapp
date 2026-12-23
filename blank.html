@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>지출 · 자산 캘린더 (페블 모브)</title>
+  <title>MoneyCal</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
@@ -28,49 +28,75 @@
     ::-webkit-scrollbar-thumb { background: #CFC7CB; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #9F9197; }
     .drawer-backdrop { transition: opacity 0.2s ease; }
-    .drawer-panel { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+    .drawer-panel { transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* MoneyCal Micro-Interactions */
+    .mc-tab-shell { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); }
+    #bottom-tab-indicator {
+      position: absolute; top: 6px; bottom: 6px; left: 6px;
+      width: calc((100% - 12px) / 3);
+      background: #FFFFFF; border-radius: 9999px;
+      box-shadow: 0 2px 8px rgba(44, 38, 41, 0.08);
+      transition: transform 320ms cubic-bezier(0.34, 1.32, 0.64, 1);
+      pointer-events: none; z-index: 0;
+    }
+    .bottom-tab-btn { position: relative; z-index: 1; justify-content: center; }
+    .mc-press, #calendar-grid > div[data-date], #calendar-grid button[data-date] {
+      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+    }
+    .mc-press:active, #calendar-grid > div[data-date]:active, #calendar-grid button[data-date]:active {
+      transform: scale(0.93);
+    }
+    @keyframes mcSlideNext { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes mcSlidePrev { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: translateX(0); } }
+    .mc-slide-next { animation: mcSlideNext 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .mc-slide-prev { animation: mcSlidePrev 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes mcPanelUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .mc-panel-up { animation: mcPanelUp 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes mcOverPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.13); } }
+    .mc-over-pulse { animation: mcOverPulse 650ms ease 760ms 1; }
+    .mc-stagger-row { opacity: 0; transform: translateY(8px); transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .mc-stagger-row.show { opacity: 1; transform: translateY(0); }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-[#FFFFFF]/90 backdrop-blur-md border-b border-[#E1DCDF]">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-[#5A4F54] text-[#F5F2F3] flex items-center justify-center shadow-sm">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+  <!-- Top Header (MoneyCal · Toss-minimal single row) -->
+  <header class="sticky top-0 z-30 bg-[#F5F2F3]/92 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 pt-3.5 pb-2.5 flex items-center justify-between gap-2 relative">
+      <div class="relative">
+        <button type="button" id="btn-toggle-month-menu" class="inline-flex items-center gap-1 py-1.5 pr-2 pl-1 rounded-xl text-base sm:text-lg font-bold tracking-tight text-[#2C2629] hover:bg-[#EEE9EC] transition whitespace-nowrap">
+          <span id="header-month-label" class="tabular-nums">2026년 12월</span>
+          <svg class="w-4 h-4 text-[#6E6368]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        </button>
+        <div id="month-popover" class="hidden absolute left-0 top-full mt-1.5 w-52 bg-[#FFFFFF] rounded-2xl border border-[#E1DCDF] shadow-xl p-2 z-50 space-y-1.5">
+          <div id="month-switcher" class="max-h-60 overflow-y-auto space-y-1"></div>
+          <div class="pt-1.5 border-t border-[#EEE9EC]">
+            <button type="button" id="btn-open-add-month" class="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-bold bg-[#5A4F54] text-[#F5F2F3] hover:opacity-90 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+              <span>새 월 추가</span>
+            </button>
+          </div>
         </div>
-        <h1 class="text-base sm:text-lg font-bold tracking-tight text-[#2C2629] leading-tight">지출 · 자산 캘린더</h1>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="btn-open-settings" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#FFFFFF] border border-[#E1DCDF] text-[#2C2629] hover:bg-[#EEE9EC] transition">
-          <svg class="w-4 h-4 text-[#6E6368]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-          <span>초기 자산 · 설정</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-open-settings" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[#FFFFFF] border border-[#E1DCDF] text-[#2C2629] hover:bg-[#EEE9EC] transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 text-[#6E6368]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+          <span>설정</span>
         </button>
-        <button id="btn-export-csv" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#FFFFFF] border border-[#E1DCDF] text-[#2C2629] hover:bg-[#EEE9EC] transition">
-          <svg class="w-4 h-4 text-[#6E6368]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-          <span>CSV 내보내기</span>
+        <button id="btn-export-csv" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[#FFFFFF] border border-[#E1DCDF] text-[#2C2629] hover:bg-[#EEE9EC] transition whitespace-nowrap">
+          <span>CSV</span>
         </button>
-        <button id="btn-open-reset" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#FFFFFF] border border-[#CFC7CB] text-[#844E55] hover:bg-[#F6EEF0] transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+        <button id="btn-open-reset" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-semibold bg-[#FFFFFF] border border-[#CFC7CB] text-[#844E55] hover:bg-[#F6EEF0] transition whitespace-nowrap">
           <span>초기화</span>
-        </button>
-      </div>
-    </div>
-    <div class="border-t border-[#EEE9EC] bg-[#F5F2F3]/80">
-      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex items-center gap-2">
-        <div id="month-switcher" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
-        <button id="btn-open-add-month" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#5A4F54] text-[#F5F2F3] border border-[#5A4F54] hover:bg-[#5A4F54] transition shadow-xs">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
-          <span>월 추가</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 pb-8">
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2 pb-8">
     <!-- Tab 1: 홈 (자산 요약 · 생활비 예산 · 월간 자산 흐름) -->
     <div id="tab-panel-home" class="space-y-5">
     <section id="kpi-section" class="space-y-2.5 sm:space-y-3">
@@ -165,7 +191,7 @@
           </div>
           <div id="category-breakdown-list" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
         </div>
-        <div class="bg-[#FFFFFF] rounded-2xl border border-[#E1DCDF] shadow-xs p-5">
+        <div id="invest-analytics-card" class="bg-[#FFFFFF] rounded-2xl border border-[#E1DCDF] shadow-xs p-5">
           <div class="flex items-center justify-between mb-4">
             <div><h3 class="text-sm font-bold text-[#2C2629]">투자 종류별 비중</h3><p class="text-xs text-[#6E6368]">초기 투자금 + 누적 투자 내역</p></div>
             <span id="analytics-total-invest" class="text-sm font-bold text-[#5A4F54] tabular-nums">0원</span>
@@ -180,14 +206,15 @@
     </div>
   </main>
 
-  <footer class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 pb-24 text-center text-xs text-[#6E6368]">
+  <footer class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 pb-32 sm:pb-24 text-center text-xs text-[#6E6368]">
     모든 데이터는 브라우저(localStorage)에 자동 저장됩니다. 필요 시 상단의 <strong class="text-[#5A4F54]">CSV 내보내기</strong>로 백업하세요.
   </footer>
 
   <!-- Floating Bottom Tab Bar -->
   <nav id="bottom-tab-bar" aria-label="화면 전환" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40">
-    <div class="flex items-center gap-1 p-1.5 rounded-full bg-[#EEE9EC]/92 backdrop-blur-md border border-[#E1DCDF] shadow-[0_10px_30px_rgba(46,41,37,0.14)]">
-      <button type="button" data-tab="home" class="bottom-tab-btn inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition bg-[#FFFFFF] text-[#2C2629] shadow-xs whitespace-nowrap">
+    <div class="mc-tab-shell items-center gap-0 p-1.5 rounded-full bg-[#EEE9EC]/92 backdrop-blur-md border border-[#E1DCDF] shadow-[0_10px_30px_rgba(46,41,37,0.14)] min-w-[276px]">
+      <div id="bottom-tab-indicator"></div>
+      <button type="button" data-tab="home" class="bottom-tab-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition text-[#2C2629] whitespace-nowrap">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z" /></svg>
         <span>홈</span>
       </button>
@@ -223,7 +250,7 @@
           <button type="button" data-type="invest" class="entry-type-tab py-1.5 rounded-lg text-xs font-semibold transition text-[#6E6368]">투자</button>
         </div>
         <div><label class="block text-xs font-medium text-[#5A4F54] mb-1">날짜 (변경 시 이동)</label><input type="date" id="entry-date" required class="w-full px-3 py-2 rounded-xl border border-[#E1DCDF] text-sm text-[#2C2629] tabular-nums bg-[#FFFFFF]" /></div>
-        <div><label class="block text-xs font-medium text-[#5A4F54] mb-1">내용</label><input type="text" id="entry-memo" required placeholder="예: 점심 식사, 택시비, 카페" class="w-full px-3 py-2 rounded-xl border border-[#E1DCDF] text-sm text-[#2C2629]" /></div>
+        <div><label class="block text-xs font-medium text-[#5A4F54] mb-1">내용</label><input type="text" id="entry-memo" required placeholder="예: 점심 식사, 택시비, 카페" class="w-full px-3 py-2 rounded-xl border border-[#E1DCDF] text-sm text-[#2C2629]" /><div id="memo-autofill-hint" class="hidden mt-1.5 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EEE9EC] border border-[#E1DCDF] text-[11px] text-[#5A4F54]"><span id="memo-autofill-text" class="truncate"></span><button type="button" id="btn-apply-autofill-amt" class="shrink-0 px-2 py-0.5 rounded-md bg-[#FFFFFF] border border-[#E1DCDF] font-bold text-[#2C2629] tabular-nums">금액 적용</button></div></div>
         <div class="grid grid-cols-2 gap-3">
           <div id="category-select-wrapper"><label class="block text-xs font-medium text-[#5A4F54] mb-1">카테고리</label><select id="entry-category" class="w-full px-3 py-2 rounded-xl border border-[#E1DCDF] text-sm text-[#2C2629] bg-[#FFFFFF]"></select></div>
           <div id="income-type-wrapper" class="hidden"><label class="block text-xs font-medium text-[#5A4F54] mb-1">수입 분류</label><select id="entry-income-type" class="w-full px-3 py-2 rounded-xl border border-[#E1DCDF] text-sm text-[#2C2629] bg-[#FFFFFF]"></select></div>
@@ -232,7 +259,14 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-[#5A4F54] mb-1">금액 (원)</label>
-          <div class="relative"><input type="number" id="entry-amount" required step="1" placeholder="0" class="w-full pl-3 pr-9 py-2 rounded-xl border border-[#E1DCDF] text-sm text-[#2C2629] tabular-nums" /><span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#6E6368]">원</span></div>
+          <div class="relative"><input type="text" inputmode="numeric" id="entry-amount" required placeholder="0" autocomplete="off" class="w-full pl-3 pr-9 py-2 rounded-xl border border-[#E1DCDF] text-sm font-semibold text-right text-[#2C2629] tabular-nums bg-[#FFFFFF]" /><span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#6E6368]">원</span></div>
+          <div class="flex flex-wrap items-center gap-1.5 mt-2">
+            <button type="button" data-quick-amt="1000" class="quick-amt-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FFFFFF] border border-[#E1DCDF] text-[#5A4F54] hover:bg-[#EEE9EC] active:scale-95 transition">+1천</button>
+            <button type="button" data-quick-amt="5000" class="quick-amt-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FFFFFF] border border-[#E1DCDF] text-[#5A4F54] hover:bg-[#EEE9EC] active:scale-95 transition">+5천</button>
+            <button type="button" data-quick-amt="10000" class="quick-amt-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FFFFFF] border border-[#E1DCDF] text-[#5A4F54] hover:bg-[#EEE9EC] active:scale-95 transition">+1만</button>
+            <button type="button" data-quick-amt="50000" class="quick-amt-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FFFFFF] border border-[#E1DCDF] text-[#5A4F54] hover:bg-[#EEE9EC] active:scale-95 transition">+5만</button>
+            <button type="button" id="btn-clear-amt" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FFFFFF] border border-[#E1DCDF] text-[#6E6368] hover:bg-[#EEE9EC] active:scale-95 transition">지우기</button>
+          </div>
           <p id="invest-hint" class="hidden text-[11px] text-[#5A4F54] mt-1">* 회수/출금 시 음수(-)로 입력하세요.</p>
         </div>
         <div id="installment-wrapper" class="hidden p-3 rounded-xl bg-[#F5F2F3] border border-[#E1DCDF] space-y-2">
@@ -286,9 +320,29 @@
               <select id="entry-repeat-unit" class="px-2 py-1 rounded-lg border border-[#E1DCDF] text-xs bg-[#FFFFFF]"><option value="day">일마다</option><option value="week">주마다</option><option value="month" selected>개월마다</option><option value="year">년마다</option></select>
             </div>
           </div>
+          <div id="repeat-weekdays-wrapper" class="hidden pt-1.5 border-t border-[#E1DCDF] space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-[#6E6368]">반복 요일</span>
+              <span class="text-[10px] text-[#6E6368]">여러 개 선택 가능</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1">
+              <button type="button" data-wd-preset="weekday" class="repeat-wd-preset h-7 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#5A4F54] transition">평일</button>
+              <button type="button" data-wd-preset="weekend" class="repeat-wd-preset h-7 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#5A4F54] transition">주말</button>
+              <button type="button" data-wd-preset="everyday" class="repeat-wd-preset h-7 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#5A4F54] transition">매일</button>
+            </div>
+            <div id="repeat-weekdays-grid" class="grid grid-cols-7 gap-1">
+              <button type="button" data-wd="0" class="repeat-wd-btn h-8 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#6E6368] transition">일</button>
+              <button type="button" data-wd="1" class="repeat-wd-btn h-8 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#6E6368] transition">월</button>
+              <button type="button" data-wd="2" class="repeat-wd-btn h-8 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#6E6368] transition">화</button>
+              <button type="button" data-wd="3" class="repeat-wd-btn h-8 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#6E6368] transition">수</button>
+              <button type="button" data-wd="4" class="repeat-wd-btn h-8 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#6E6368] transition">목</button>
+              <button type="button" data-wd="5" class="repeat-wd-btn h-8 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#6E6368] transition">금</button>
+              <button type="button" data-wd="6" class="repeat-wd-btn h-8 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#6E6368] transition">토</button>
+            </div>
+          </div>
           <div id="repeat-end-wrapper" class="hidden flex items-center justify-between gap-2 pt-1.5 border-t border-[#E1DCDF]">
-            <label for="entry-repeat-end" class="text-[11px] text-[#6E6368]">반복 종료일</label>
-            <input type="date" id="entry-repeat-end" class="px-2.5 py-1 rounded-lg border border-[#E1DCDF] text-xs tabular-nums bg-[#FFFFFF]" />
+            <label for="entry-repeat-end" class="text-[11px] text-[#6E6368] shrink-0">반복 종료일</label>
+            <input type="date" id="entry-repeat-end" class="min-w-[144px] h-8 px-2.5 py-1 rounded-lg border border-[#E1DCDF] text-xs tabular-nums bg-[#FFFFFF] text-[#2C2629]" />
           </div>
           <p id="repeat-hint" class="hidden text-[10px] text-[#6E6368]">종료일을 비워두면 마지막 달 말일까지 자동 생성됩니다.</p>
         </div>
@@ -321,7 +375,7 @@
             <span id="new-method-billing-wrap" class="hidden inline-flex items-center gap-1 text-[11px] text-[#5A4F54] whitespace-nowrap">결제일<input type="number" id="new-method-billing" min="1" max="31" value="14" class="w-12 px-1.5 py-1 rounded-lg border border-[#E1DCDF] bg-[#FFFFFF] text-[11px] text-right tabular-nums" />일</span>
             <button type="button" id="btn-add-method" class="shrink-0 px-3 py-1.5 rounded-xl bg-[#EEE9EC] text-[#5A4F54] text-xs font-semibold border border-[#E1DCDF] hover:bg-[#E1DCDF] transition">+ 추가</button>
           </div>
-          <p class="text-[10px] text-[#6E6368]">* 최소 1개 유지 · '포함' 해제 시 합계 제외 · '카드' 체크 시 결제일 지정 및 할부 분할 가능</p>
+          <p class="text-[10px] text-[#6E6368]">* 최소 1개 유지 · '포함' 해제 시 합계 제외 · '신용카드' 체크 시 할부 분할 + 다음 결제일 대금 예정 자동 집계(이중 차감 없음)</p>
         </div>
         <div class="pt-2 border-t border-[#E1DCDF] space-y-2.5">
           <div class="flex items-center justify-between"><span class="text-xs font-bold text-[#5A4F54]">초기 투자금 (종류별 관리)</span><span id="set-invest-total-preview" class="text-xs font-bold text-[#5A4F54] tabular-nums">합계 0원</span></div>
@@ -393,7 +447,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'portfolio_demo_v01';
+    const STORAGE_KEY = 'expense_asset_calendar_mauve_template_v1';
     const DEFAULT_MONTHS = ['2026-12','2027-01','2027-02','2027-03','2027-04','2027-05','2027-06','2027-07','2027-08','2027-09','2027-10','2027-11','2027-12'];
     const DEFAULT_CATEGORIES = [
       { key: '수입',      type: 'income',   color: '#566B6B', bg: '#EFF3F3', text: '#425454', border: '#CFDCDC' },
@@ -423,7 +477,10 @@
     ];
     const INVEST_PALETTE = ['#3F363A','#5A4F54','#65585E','#85787E','#9F9197','#C8BFC3','#6E6368','#988A90'];
 
-    const DEFAULT_PAYMENT_METHODS = [{"id": "method1", "name": "생활계좌", "init": 0, "includeInTotal": true, "isCreditCard": false, "billingDay": null}, {"id": "method2", "name": "생활카드", "init": 0, "includeInTotal": true, "isCreditCard": true, "billingDay": 14}];
+    const DEFAULT_PAYMENT_METHODS = [
+      { id: 'method1', name: '내계좌', init: 0, includeInTotal: true, isCreditCard: false, billingDay: null },
+      { id: 'method2', name: '카드', init: 0, includeInTotal: true, isCreditCard: false, billingDay: null },
+    ];
     const clampBillingDay = (v) => {
       const n = parseInt(v, 10);
       return Number.isFinite(n) && n >= 1 && n <= 31 ? n : 14;
@@ -448,7 +505,22 @@
         : DEFAULT_PAYMENT_METHODS.map(m => ({ ...m }));
       PAYMENT_METHOD_MAP = Object.fromEntries(PAYMENT_METHODS.map(m => [m.id, m]));
     }
-    function getDefaultState() { return { months:[...DEFAULT_MONTHS],categories:DEFAULT_CATEGORIES.map(c=>({...c})),investTypes:DEFAULT_INVEST_TYPES.map(t=>({...t})),settings:{"method1Name": "생활계좌", "method1Init": 0, "investInit": 0, "investInitByType": {"MMF": 0, "ISA": 0, "토스ETF": 0, "토스국장": 0, "토스미장": 0, "외화": 0}, "method2Name": "생활카드", "method2Init": 0},entries:[],paymentMethods:[{"id": "method1", "name": "생활계좌", "init": 0, "includeInTotal": true, "isCreditCard": false, "billingDay": null}, {"id": "method2", "name": "생활카드", "init": 0, "includeInTotal": true, "isCreditCard": true, "billingDay": 14}],budgets:{} }; }
+    function getDefaultState() {
+      return {
+        months: [...DEFAULT_MONTHS],
+        categories: DEFAULT_CATEGORIES.map(c => ({ ...c })),
+        investTypes: DEFAULT_INVEST_TYPES.map(t => ({ ...t })),
+        paymentMethods: DEFAULT_PAYMENT_METHODS.map(m => ({ ...m })),
+        settings: {
+          method1Name: '내계좌', method1Init: 0,
+          investInit: 0,
+          investInitByType: { 'MMF': 0, 'ISA': 0, '토스ETF': 0, '토스국장': 0, '토스미장': 0, '외화': 0 },
+          method2Name: '카드', method2Init: 0,
+        },
+        budgets: {},
+        entries: []
+      };
+    }
     function getCurrentYearMonth() {
       const now = new Date();
       return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -475,7 +547,7 @@
         if (!p.settings.investInitByType || typeof p.settings.investInitByType !== 'object') p.settings.investInitByType = {};
         if (!Array.isArray(p.paymentMethods) || !p.paymentMethods.length) {
           p.paymentMethods = [
-            { id: 'method1', name: String(p.settings.method1Name || '생활계좌'), init: Number(p.settings.method1Init) || 0, includeInTotal: true, isCreditCard: false, billingDay: null },
+            { id: 'method1', name: String(p.settings.method1Name || '내계좌'), init: Number(p.settings.method1Init) || 0, includeInTotal: true, isCreditCard: false, billingDay: null },
             { id: 'method2', name: String(p.settings.method2Name || '카드'), init: Number(p.settings.method2Init) || 0, includeInTotal: true, isCreditCard: false, billingDay: null },
           ];
         } else {
@@ -518,6 +590,27 @@
 
     const fmt = (n) => Number(n || 0).toLocaleString('ko-KR');
     const fmtWon = (n) => `${fmt(n)}원`;
+    const parseAmountInput = (raw) => {
+      const s = String(raw ?? '').trim();
+      const neg = s.startsWith('-');
+      const digits = s.replace(/[^\d]/g, '');
+      if (!digits) return 0;
+      const n = Number(digits);
+      return neg ? -n : n;
+    };
+    const formatAmountInputValue = (n) => {
+      const num = Number(n);
+      if (!Number.isFinite(num) || num === 0) return '';
+      return (num < 0 ? '-' : '') + Math.abs(Math.trunc(num)).toLocaleString('ko-KR');
+    };
+    function syncEntryAmountDisplay() {
+      const el = document.getElementById('entry-amount');
+      if (!el) return;
+      const raw = el.value;
+      if (raw.trim() === '-') return;
+      const val = parseAmountInput(raw);
+      el.value = formatAmountInputValue(val);
+    }
     const fmtShortWon = (n) => {
       const val = Number(n || 0); if (!val) return '';
       const sign = val > 0 ? '+' : '-', abs = Math.abs(val);
@@ -604,44 +697,95 @@
         const panel = document.getElementById('tab-panel-' + k);
         if (panel) panel.classList.toggle('hidden', k !== activeTab);
       });
+      const tabIdx = ['home', 'ledger', 'stats'].indexOf(activeTab);
+      const tabInd = document.getElementById('bottom-tab-indicator');
+      if (tabInd && tabIdx >= 0) tabInd.style.transform = `translateX(${tabIdx * 100}%)`;
       document.querySelectorAll('.bottom-tab-btn').forEach(btn => {
         const isActive = btn.dataset.tab === activeTab;
         btn.className = isActive
-          ? "bottom-tab-btn inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold transition bg-[#FFFFFF] text-[#2C2629] shadow-xs whitespace-nowrap"
-          : "bottom-tab-btn inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition text-[#6E6368] hover:text-[#2C2629] whitespace-nowrap";
+          ? "bottom-tab-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition text-[#2C2629] whitespace-nowrap"
+          : "bottom-tab-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition text-[#6E6368] hover:text-[#2C2629] whitespace-nowrap";
       });
+      if (activeTab === 'home' && typeof lastRenderedSummary !== 'undefined' && lastRenderedSummary) {
+        try {
+          mcReplayHomeAnim = true;
+          renderKPIs(lastRenderedSummary);
+          renderBudgetPlan(lastRenderedSummary);
+          animateBreakdownBars('budget-summary-body', true);
+          mcReplayHomeAnim = false;
+        } catch (err) { console.error(err); }
+      }
       if (activeTab === 'stats') {
         setTimeout(() => {
+          if (typeof lastRenderedSummary !== 'undefined' && lastRenderedSummary) {
+            try { renderAnalytics(lastRenderedSummary, true); } catch (err) { console.error(err); }
+            try { observeInvestChartReveal(lastRenderedSummary); } catch (err) { console.error(err); }
+          }
           if (typeof categoryChart !== 'undefined' && categoryChart) categoryChart.resize();
           if (typeof investChart !== 'undefined' && investChart) investChart.resize();
-        }, 30);
+        }, 40);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+    let lastRenderedSummary = null;
     function renderAll() {
       const summaries = computeAllMonths();
       const s = summaries[currentMonth];
+      lastRenderedSummary = s;
       if (!mobileSelectedDate || !mobileSelectedDate.startsWith(currentMonth)) {
         const latest = [...s.entries].sort((a,b)=>b.date.localeCompare(a.date))[0];
         mobileSelectedDate = latest ? latest.date : `${currentMonth}-01`;
       }
-      renderMonthSwitcher(summaries); renderKPIs(s); updateViewModeUI();
-      renderCalendar(s); renderMobileSelectedDayPanel(s); renderMonthlyFeed(s);
-      renderBudgetPlan(s); renderAnalytics(s); renderInvestAnalytics(s); renderAssetFlowTable(s);
+      // Update month title & nav arrows FIRST so secondary card/chart errors never block navigation
       const idx = state.months.indexOf(currentMonth);
-      document.getElementById('btn-prev-month').disabled = idx <= 0;
-      document.getElementById('btn-next-month').disabled = idx >= state.months.length - 1;
-      document.getElementById('calendar-title').textContent = fullMonthLabel(currentMonth);
-      document.getElementById('flow-month-badge').textContent = shortMonthLabel(currentMonth);
+      const prevBtn = document.getElementById('btn-prev-month');
+      const nextBtn = document.getElementById('btn-next-month');
+      const titleEl = document.getElementById('calendar-title');
+      const badgeEl = document.getElementById('flow-month-badge');
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx >= state.months.length - 1;
+      if (titleEl) titleEl.textContent = fullMonthLabel(currentMonth);
+      if (badgeEl) badgeEl.textContent = shortMonthLabel(currentMonth);
+      const hdrMonthEl = document.getElementById('header-month-label');
+      if (hdrMonthEl) hdrMonthEl.textContent = fullMonthLabel(currentMonth);
+
+      renderMonthSwitcher(summaries);
+      renderKPIs(s);
+      updateViewModeUI();
+      renderCalendar(s);
+      renderMobileSelectedDayPanel(s);
+      renderMonthlyFeed(s);
+      try { renderBudgetPlan(s); animateBreakdownBars('budget-summary-body', mcReplayHomeAnim); } catch (err) { console.error('budget render error:', err); }
+      mcReplayHomeAnim = false;
+      if (mcPendingMonthDir) {
+        mcApplySlide(document.getElementById('calendar-title'), mcPendingMonthDir);
+        mcApplySlide(document.getElementById('calendar-grid'), mcPendingMonthDir);
+        mcPendingMonthDir = null;
+      }
+      try { renderAssetFlowTable(s); } catch (err) { console.error('flow render error:', err); }
+      try {
+        const statsPanel = document.getElementById('tab-panel-stats');
+        if (!statsPanel || !statsPanel.classList.contains('hidden')) {
+          renderAnalytics(s);
+          renderInvestAnalytics(s);
+        }
+      } catch (err) { console.error('chart render error:', err); }
     }
 
     function renderMonthSwitcher(summaries) {
       const el = document.getElementById('month-switcher');
+      const hdrLbl = document.getElementById('header-month-label');
+      if (hdrLbl) hdrLbl.textContent = fullMonthLabel(currentMonth);
+      if (!el) return;
       el.innerHTML = state.months.map(ym => {
         const active = ym === currentMonth, has = summaries[ym].entries.length > 0;
-        return `<button data-month="${ym}" class="month-pill shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition tabular-nums ${active ? 'bg-[#5A4F54] text-[#F5F2F3] border-[#5A4F54]' : 'bg-[#FFFFFF] text-[#6E6368] border-[#E1DCDF] hover:bg-[#EEE9EC]'}">${shortMonthLabel(ym)}${has ? `<span class="w-1.5 h-1.5 rounded-full ${active?'bg-[#B3A6AC]':'bg-[#5A4F54]'}"></span>` : ''}</button>`;
+        return `<button type="button" data-month="${ym}" class="month-pill w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition tabular-nums ${active ? 'bg-[#5A4F54] text-[#F5F2F3]' : 'text-[#2C2629] hover:bg-[#F5F2F3]'}"><span>${fullMonthLabel(ym)}</span>${has ? `<span class="w-1.5 h-1.5 rounded-full ${active?'bg-[#EEE9EC]':'bg-[#5A4F54]'}"></span>` : ''}</button>`;
       }).join('');
-      el.querySelectorAll('.month-pill').forEach(b => b.addEventListener('click', () => { currentMonth = b.dataset.month; renderAll(); }));
+      el.querySelectorAll('.month-pill').forEach(b => b.addEventListener('click', () => {
+        currentMonth = b.dataset.month;
+        document.getElementById('month-popover')?.classList.add('hidden');
+        renderAll();
+      }));
     }
     function updateViewModeUI() {
       document.getElementById('calendar-view-container').classList.toggle('hidden', calendarViewMode === 'list');
@@ -656,49 +800,84 @@
       if (diff < 0) return `<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-[#F6EEF0] text-[#965C63] border border-[#E2CDD1] tabular-nums">${fmtDiff(diff)}</span>`;
       return `<span class="text-[11px] font-medium px-1.5 py-0.5 rounded-md bg-[#F5F2F3] text-[#6E6368] border border-[#E1DCDF] tabular-nums">0원</span>`;
     }
+    let mcReplayHomeAnim = true;
+    let mcPendingMonthDir = null;
+    function mcReducedMotion() {
+      return false;
+    }
+    function mcCountUp(el, target, prefix, suffix, dur = 640) {
+      if (!el) return;
+      const num = Number(target) || 0;
+      if (mcReducedMotion() || num === 0) {
+        el.textContent = `${prefix}${fmt(num)}${suffix}`;
+        return;
+      }
+      const start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      const step = (now) => {
+        const cur = (typeof now === 'number' ? now : Date.now());
+        const t = Math.min(1, (cur - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = `${prefix}${fmt(Math.round(num * eased))}${suffix}`;
+        if (t < 1 && typeof requestAnimationFrame === 'function') requestAnimationFrame(step);
+        else el.textContent = `${prefix}${fmt(num)}${suffix}`;
+      };
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(step);
+      else el.textContent = `${prefix}${fmt(num)}${suffix}`;
+    }
+    function mcApplySlide(el, dir) {
+      if (!el || !dir || mcReducedMotion()) return;
+      el.classList.remove('mc-slide-next', 'mc-slide-prev');
+      void el.offsetWidth;
+      el.classList.add(dir === 'next' ? 'mc-slide-next' : 'mc-slide-prev');
+    }
+    function mcStaggerChildren(container, selector = '.mc-stagger-row', stepMs = 45) {
+      if (!container) return;
+      const rows = container.querySelectorAll(selector);
+      if (mcReducedMotion()) { rows.forEach(r => r.classList.add('show')); return; }
+      rows.forEach((r, i) => setTimeout(() => r.classList.add('show'), Math.min(i, 12) * stepMs + 20));
+    }
     function renderKPIs(s) {
       const assetsEl = document.getElementById('kpi-assets');
-      assetsEl.className = 'grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3';
+      const flowEl = document.getElementById('kpi-flow');
+      assetsEl.className = 'space-y-2.5';
+      flowEl.className = 'block';
       const cashTotal = s.methodSummaries.filter(m => m.includeInTotal).reduce((a, b) => a + b.end, 0);
-      const cashStart = s.methodSummaries.filter(m => m.includeInTotal).reduce((a, b) => a + b.start, 0);
-      const cashDiff = cashTotal - cashStart;
 
       assetsEl.innerHTML = `
-        <div class="bg-gradient-to-br from-[#6E6066] to-[#3F363A] text-[#F5F2F3] rounded-2xl px-4 py-3.5 shadow-sm flex flex-col justify-between min-w-0">
+        <div class="bg-[#FFFFFF] rounded-2xl border border-[#E1DCDF] px-4 py-3.5 shadow-xs">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] sm:text-xs font-medium text-[#E1DCDF]">총 자산</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white/15 tabular-nums">${fmtDiff(s.diffTotal)}</span>
+            <span class="text-xs font-semibold text-[#6E6368]">총 자산</span>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F5F2F3] text-[#6E6368] tabular-nums">${fmtDiff(s.diffTotal)}</span>
           </div>
-          <div class="mt-1.5 text-xl sm:text-2xl font-bold tabular-nums truncate">${fmtWon(s.endTotal)}</div>
-          <div class="mt-1 text-[10px] sm:text-[11px] text-[#B3A6AC] tabular-nums truncate">현금 ${fmtWon(cashTotal)} · 투자 ${fmtWon(s.endInv)}</div>
+          <div id="mc-kpi-total" class="mt-1 text-2xl sm:text-3xl font-bold text-[#2C2629] tracking-tight tabular-nums">${fmtWon(s.endTotal)}</div>
+          <div class="mt-1 text-[11px] text-[#6E6368] tabular-nums">현금 ${fmtWon(cashTotal)} · 투자 ${fmtWon(s.endInv)}</div>
         </div>
-        <div class="bg-[#FFFFFF] rounded-2xl border border-[#E1DCDF] px-4 py-3.5 shadow-xs flex flex-col justify-between min-w-0">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] sm:text-xs font-semibold text-[#6E6368]">남은 현금 (합계)</span>
-            ${diffBadgeHtml(cashDiff)}
+        <div class="bg-[#FFFFFF] rounded-2xl border border-[#E1DCDF] px-3 py-2.5 shadow-xs grid grid-cols-3 divide-x divide-[#EEE9EC] text-center">
+          <div class="px-1">
+            <div class="text-[10px] font-medium text-[#6E6368]">수입</div>
+            <div id="mc-kpi-income" class="text-xs sm:text-sm font-bold text-[#425454] tabular-nums mt-0.5">+${fmtWon(s.totalIncome)}</div>
           </div>
-          <div class="mt-1.5 text-lg sm:text-xl font-bold text-[#2C2629] tabular-nums truncate">${fmtWon(cashTotal)}</div>
-          <div class="mt-1 text-[10px] sm:text-[11px] text-[#6E6368] tabular-nums truncate">투자금 ${fmtWon(s.endInv)} (${fmtDiff(s.diffInv)})</div>
-        </div>
-        <div class="bg-[#FFFFFF] rounded-2xl border border-[#E1DCDF] px-4 py-3 shadow-xs flex flex-col justify-center gap-1.5 min-w-0">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-[#6E6368] font-medium inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#566B6B]"></span>수입</span>
-            <span class="font-bold text-[#425454] tabular-nums">+${fmtWon(s.totalIncome)}</span>
+          <div class="px-1">
+            <div class="text-[10px] font-medium text-[#6E6368]">지출</div>
+            <div id="mc-kpi-spend" class="text-xs sm:text-sm font-bold text-[#965C63] tabular-nums mt-0.5">-${fmtWon(s.totalSpend)}</div>
           </div>
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-[#6E6368] font-medium inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#965C63]"></span>지출</span>
-            <span class="font-bold text-[#965C63] tabular-nums">-${fmtWon(s.totalSpend)}</span>
-          </div>
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-[#6E6368] font-medium inline-flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#5A4F54]"></span>투자</span>
-            <span class="font-bold text-[#5A4F54] tabular-nums">${fmtDiff(s.totalInvest)}</span>
+          <div class="px-1">
+            <div class="text-[10px] font-medium text-[#6E6368]">투자</div>
+            <div id="mc-kpi-invest" class="text-xs sm:text-sm font-bold text-[#5A4F54] tabular-nums mt-0.5">${fmtDiff(s.totalInvest)}</div>
           </div>
         </div>`;
+      if (mcReplayHomeAnim) {
+        mcCountUp(document.getElementById('mc-kpi-total'), s.endTotal, '', '원', 680);
+        mcCountUp(document.getElementById('mc-kpi-income'), s.totalIncome, '+', '원', 580);
+        mcCountUp(document.getElementById('mc-kpi-spend'), s.totalSpend, '-', '원', 580);
+        const invSign = s.totalInvest > 0 ? '+' : s.totalInvest < 0 ? '-' : '';
+        mcCountUp(document.getElementById('mc-kpi-invest'), Math.abs(s.totalInvest), invSign, '원', 580);
+      }
 
-      const flowEl = document.getElementById('kpi-flow');
-      flowEl.className = 'block';
+      const billingMeta = computeBillingPreviews();
       const methodRows = s.methodSummaries.map(ms => {
         const isCC = PAYMENT_METHOD_MAP[ms.id]?.isCreditCard === true;
+        const bInfo = isCC ? billingMeta.byMethodMonth[ms.id]?.[s.ym] : null;
         const diffCls = ms.diff > 0 ? 'text-[#425454]' : ms.diff < 0 ? 'text-[#965C63]' : 'text-[#6E6368]';
         const diffTxt = ms.diff === 0 ? '0원' : fmtDiff(ms.diff);
         return `<div class="px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-[#F5F2F3]/70 transition">
@@ -706,6 +885,7 @@
             <span class="text-xs sm:text-[13px] font-semibold text-[#2C2629] truncate">${escapeHtml(ms.name)}</span>
             ${isCC ? `<span class="shrink-0 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#EEE9EC] text-[#5A4F54]">신용</span>` : ''}
             ${ms.includeInTotal ? '' : `<span class="shrink-0 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#EEE9EC] text-[#6E6368] border border-[#E1DCDF]">제외</span>`}
+            ${bInfo && bInfo.total > 0 ? `<button type="button" data-jump-date="${bInfo.payDate}" class="btn-jump-billing shrink-0 text-[9px] font-semibold px-1.5 py-0.5 rounded border border-dashed border-[#CFC7CB] bg-[#F2EEF0] text-[#5A4F54] tabular-nums hover:bg-[#EEE9EC] active:scale-95 transition">${Number(bInfo.payDate.slice(8))}일 예정 ${fmtWon(bInfo.total)} ›</button>` : ''}
           </div>
           <div class="flex items-center gap-3 shrink-0 tabular-nums">
             <span class="text-[11px] font-medium ${diffCls}">${diffTxt}</span>
@@ -723,6 +903,18 @@
         </div>`;
       const quickBtn = document.getElementById('btn-quick-add-account');
       if (quickBtn) quickBtn.addEventListener('click', () => openSettingsModal(false));
+      flowEl.querySelectorAll('.btn-jump-billing').forEach(btn => btn.addEventListener('click', () => {
+        const payDate = btn.dataset.jumpDate;
+        if (!payDate) return;
+        const payYm = payDate.slice(0, 7);
+        ensureMonthExists(payYm);
+        currentMonth = payYm;
+        mobileSelectedDate = payDate;
+        if (typeof switchTab === 'function') switchTab('ledger');
+        else if (typeof switchAppTab === 'function') switchAppTab('ledger');
+        renderAll();
+        setTimeout(() => { if (typeof openDrawer === 'function') openDrawer(payDate); }, 260);
+      }));
     }
     function renderBudgetPlan(s) {
       const bodyEl = document.getElementById('budget-summary-body');
@@ -772,10 +964,10 @@
         return `<div class="space-y-1">
           <div class="flex items-center justify-between gap-2 text-xs">
             <span class="font-medium text-[#2C2629] truncate">${escapeHtml(item.key)}</span>
-            <span class="font-bold tabular-nums shrink-0 ${over ? 'text-[#965C63]' : 'text-[#2C2629]'}">${over ? fmtWon(Math.abs(remain)) + ' 초과' : fmtWon(remain)}</span>
+            <span class="font-bold tabular-nums shrink-0 ${over ? 'text-[#844E55]' : 'text-[#2C2629]'}">${over ? fmtWon(Math.abs(remain)) + ' 초과' : fmtWon(remain)}</span>
           </div>
           <div class="relative h-5 rounded-full bg-[#EEE9EC] overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-300" style="width:${pctBar}%;background:${over ? '#965C63' : '#8D7F85'}"></div>
+            <div class="h-full rounded-full ${over && mcReplayHomeAnim ? 'mc-over-pulse' : ''}" data-target-width="${pctBar}%" style="width:${mcReplayHomeAnim && !mcReducedMotion() ? '0%' : pctBar + '%'};background:${over ? '#965C63' : '#8D7F85'};transition:width 760ms cubic-bezier(0.22,1,0.36,1)"></div>
             <span class="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums" style="color:${pctBar >= 54 ? '#FFFFFF' : '#2C2629'}">${fmtPct(pctRaw)}</span>
           </div>
         </div>`;
@@ -783,9 +975,9 @@
 
       bodyEl.innerHTML = `
         <div class="space-y-2.5">
-          <div class="text-2xl font-bold tabular-nums tracking-tight ${totalOver ? 'text-[#965C63]' : 'text-[#2C2629]'}">${totalOver ? fmtWon(Math.abs(totalRemain)) + ' 초과' : fmtWon(totalRemain) + ' 남음'}</div>
+          <div class="text-2xl font-bold tabular-nums tracking-tight ${totalOver ? 'text-[#844E55]' : 'text-[#2C2629]'}">${totalOver ? fmtWon(Math.abs(totalRemain)) + ' 초과' : fmtWon(totalRemain) + ' 남음'}</div>
           <div class="relative h-6 rounded-full bg-[#EEE9EC] overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-300" style="width:${totalPctBar}%;background:${totalOver ? '#965C63' : '#8D7F85'}"></div>
+            <div class="h-full rounded-full ${totalOver && mcReplayHomeAnim ? 'mc-over-pulse' : ''}" data-target-width="${totalPctBar}%" style="width:${mcReplayHomeAnim && !mcReducedMotion() ? '0%' : totalPctBar + '%'};background:${totalOver ? '#965C63' : '#8D7F85'};transition:width 760ms cubic-bezier(0.22,1,0.36,1)"></div>
             <span class="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums" style="color:${totalPctBar >= 54 ? '#FFFFFF' : '#2C2629'}">${fmtPct(totalPctRaw)}</span>
           </div>
           <div class="flex items-center justify-between text-[11px] text-[#6E6368] tabular-nums">
@@ -798,21 +990,61 @@
           <div class="space-y-2.5 max-h-[280px] overflow-y-auto pr-1">${rowsHtml}</div>
         </div>`;
     }
+    // 2안: 신용카드 구매일 소비 기록 + 다음 달 대금일 청구 예정 자동 집계 (이중 차감 없음)
+    function computeBillingPreviews() {
+      const byDate = {};
+      const byMethodMonth = {};
+      PAYMENT_METHODS.forEach(m => {
+        if (!m.isCreditCard || !m.billingDay) return;
+        const bDay = clampBillingDay(m.billingDay);
+        state.entries.forEach(e => {
+          if (e.method !== m.id) return;
+          const catInfo = CATEGORY_MAP[e.category];
+          if (!catInfo || catInfo.type !== 'spending') return;
+          const [ey, em, ed] = e.date.split('-').map(Number);
+          if (!ey || !em || !ed) return;
+          const isInst = typeof e.repeatGroupId === 'string' && e.repeatGroupId.startsWith('inst_');
+          // 일시불(및 일반 반복)은 다음 달 결제일(bDay), 이미 결제일로 분할된 할부는 해당 월 결제일로 집계
+          const tm = isInst ? (em - 1) : em;
+          const ty = ey + Math.floor(tm / 12);
+          const tmIdx = tm % 12;
+          const payDay = Math.min(bDay, new Date(ty, tmIdx + 1, 0).getDate());
+          const payDate = `${ty}-${String(tmIdx + 1).padStart(2, '0')}-${String(payDay).padStart(2, '0')}`;
+          const payYm = payDate.slice(0, 7);
+          const key = `${payDate}__${m.id}`;
+          if (!byDate[payDate]) byDate[payDate] = [];
+          let bucket = byDate[payDate].find(x => x.methodId === m.id);
+          if (!bucket) {
+            bucket = { key, payDate, payYm, methodId: m.id, methodName: m.name, billingDay: bDay, total: 0, items: [] };
+            byDate[payDate].push(bucket);
+          }
+          bucket.total += Number(e.amount) || 0;
+          bucket.items.push(e);
+
+          if (!byMethodMonth[m.id]) byMethodMonth[m.id] = {};
+          if (!byMethodMonth[m.id][payYm]) byMethodMonth[m.id][payYm] = { payDate, total: 0, count: 0 };
+          byMethodMonth[m.id][payYm].total += Number(e.amount) || 0;
+          byMethodMonth[m.id][payYm].count += 1;
+        });
+      });
+      return { byDate, byMethodMonth };
+    }
     function renderCalendar(s) {
       const grid = document.getElementById('calendar-grid');
       const [ys, ms] = currentMonth.split('-'); const y = +ys, mi = +ms - 1;
       const startWd = new Date(y, mi, 1).getDay(), totalDays = new Date(y, mi + 1, 0).getDate();
       const byDate = {}; s.entries.forEach(e => { (byDate[e.date] ||= []).push(e); });
+      const billingByDate = computeBillingPreviews().byDate;
       const cells = [];
       for (let i = 0; i < startWd; i++) cells.push(`<div class="h-14 sm:h-auto sm:min-h-[116px] bg-[#F5F2F3]/80 opacity-40"></div>`);
       for (let d = 1; d <= totalDays; d++) {
-        const ds = `${currentMonth}-${String(d).padStart(2,'0')}`, wd = new Date(y, mi, d).getDay(), list = byDate[ds] || [];
+        const ds = `${currentMonth}-${String(d).padStart(2,'0')}`, wd = new Date(y, mi, d).getDay(), list = byDate[ds] || [], billList = billingByDate[ds] || [];
         const sel = ds === mobileSelectedDate;
         let inc = 0, spd = 0, inv = 0;
         list.forEach(e => { const t = CATEGORY_MAP[e.category]?.type; if (t==='income') inc+=+e.amount; else if (t==='invest') inv+=+e.amount; else spd+=+e.amount; });
         const net = inc - spd - inv;
         const dc = wd===0?'text-[#85787E]':wd===6?'text-[#6E6368]':'text-[#2C2629]';
-        const dots = list.slice(0,3).map(e => `<span class="w-1.5 h-1.5 rounded-full" style="background:${(CATEGORY_MAP[e.category]||{color:'#B3A6AC'}).color}"></span>`).join('');
+        const dots = list.slice(0,3).map(e => `<span class="w-1.5 h-1.5 rounded-full" style="background:${(CATEGORY_MAP[e.category]||{color:'#B3A6AC'}).color}"></span>`).join('') + (billList.length ? `<span class="w-1.5 h-1.5 rounded-full border border-[#5A4F54] bg-[#EEE9EC]"></span>` : '');
         const chips = list.slice(0,3).map(e => {
           const c = CATEGORY_MAP[e.category] || { bg:'#F5F2F3', text:'#6E5752', border:'#EDE0DD', type:'spending' };
           return `<div class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded-md text-[11px] border truncate" style="background:${c.bg};color:${c.text};border-color:${c.border}"><span class="truncate font-medium">${escapeHtml(e.memo)}</span><span class="shrink-0 font-semibold tabular-nums">${c.type==='income'?'+':c.type==='invest'?'':'-'}${fmt(e.amount)}</span></div>`;
@@ -822,7 +1054,7 @@
           <div class="sm:hidden flex gap-0.5 min-h-[6px]">${dots}</div>
           <span class="sm:hidden text-[9px] font-semibold tabular-nums min-h-[10px] ${net>0?'text-[#425454]':net<0?'text-[#965C63]':'text-[#5A4F54]'}">${fmtShortWon(net)}</span>
           <div class="hidden sm:flex items-center justify-between w-full"><span class="text-xs font-bold ${dc}">${d}</span>${list.length?`<span class="text-[10px] text-[#B3A6AC]">${list.length}</span>`:''}</div>
-          <div class="hidden sm:block flex-1 space-y-1 w-full overflow-hidden">${chips}${list.length>3?`<div class="text-[10px] text-[#6E6368] pl-1">+${list.length-3}건 더보기</div>`:''}</div>
+          <div class="hidden sm:block flex-1 space-y-1 w-full overflow-hidden">${billList.map(b=>`<div class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded-md text-[10px] border border-dashed border-[#CFC7CB] bg-[#F2EEF0] text-[#5A4F54] truncate" title="참고용 청구 예정 (이중 차감 없음)"><span class="truncate font-semibold">${escapeHtml(b.methodName)} 예정</span><span class="shrink-0 font-bold tabular-nums">${fmt(b.total)}</span></div>`).join('')}${chips}${list.length>3?`<div class="text-[10px] text-[#6E6368] pl-1">+${list.length-3}건 더보기</div>`:''}</div>
         </button>`);
       }
       while (cells.length % 7) cells.push(`<div class="h-14 sm:h-auto sm:min-h-[116px] bg-[#F5F2F3]/80 opacity-40"></div>`);
@@ -837,31 +1069,71 @@
       const ds = mobileSelectedDate || `${currentMonth}-01`, [y,m,d] = ds.split('-').map(Number);
       const wd = ['일','월','화','수','목','금','토'][new Date(y,m-1,d).getDay()];
       const list = s.entries.filter(e => e.date === ds);
+      const billList = computeBillingPreviews().byDate[ds] || [];
       p.innerHTML = `<div class="flex items-center justify-between"><span class="text-xs font-bold">${m}월 ${d}일 (${wd}) 내역</span><button type="button" id="btn-mobile-add-entry" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#5A4F54] text-[#F5F2F3]">+ 추가 / 관리</button></div>
-      <div class="space-y-1.5">${list.length ? list.map(e => {
+      <div class="space-y-1.5">${billList.map(b => `<button type="button" data-open-date="${ds}" class="mobile-day-entry w-full bg-[#F2EEF0] rounded-xl border border-dashed border-[#CFC7CB] px-3 py-2.5 flex items-center justify-between text-left"><div class="min-w-0"><div class="text-xs font-bold text-[#5A4F54] truncate">${escapeHtml(b.methodName)} 대금 예정 (${b.items.length}건)</div><div class="text-[10px] text-[#6E6368]">전월 일시불·할부 합산 · 이중 차감 없음</div></div><span class="text-xs font-bold tabular-nums text-[#5A4F54] shrink-0">${fmtWon(b.total)}</span></button>`).join('')}${list.length ? list.map(e => {
         const c = CATEGORY_MAP[e.category] || { color:'#B3A6AC', type:'spending' };
         const amtCls = c.type==='income'?'text-[#425454]':c.type==='invest'?'text-[#5A4F54]':'text-[#965C63]';
         return `<button type="button" data-open-date="${ds}" class="mobile-day-entry w-full bg-[#FFFFFF] rounded-xl border border-[#E1DCDF] px-3 py-2.5 flex items-center justify-between text-left"><div class="flex items-center gap-2 min-w-0"><span class="w-2.5 h-2.5 rounded-full" style="background:${c.color}"></span><div class="min-w-0"><div class="text-xs font-bold truncate">${escapeHtml(e.memo)}</div><div class="text-[10px] text-[#6E6368]">${escapeHtml(e.category)} · ${escapeHtml(getMethodName(e.method))}</div></div></div><span class="text-xs font-bold tabular-nums ${amtCls}">${c.type==='income'?'+':c.type==='invest'?'':'-'}${fmtWon(e.amount)}</span></button>`;
-      }).join('') : `<div class="py-5 text-center text-xs text-[#6E6368] bg-[#FFFFFF] rounded-xl border border-dashed border-[#E1DCDF]">이 날짜에 등록된 내역이 없습니다.</div>`}</div>`;
+      }).join('') : (billList.length ? '' : `<div class="py-5 text-center text-xs text-[#6E6368] bg-[#FFFFFF] rounded-xl border border-dashed border-[#E1DCDF]">이 날짜에 등록된 내역이 없습니다.</div>`)}</div>`;
       document.getElementById('btn-mobile-add-entry')?.addEventListener('click', () => openDrawer(ds));
       p.querySelectorAll('.mobile-day-entry').forEach(b => b.addEventListener('click', () => openDrawer(b.dataset.openDate)));
+      const mobPanel = document.getElementById('mobile-selected-day-panel');
+      if (mobPanel && !mcReducedMotion()) {
+        mobPanel.classList.remove('mc-panel-up');
+        void mobPanel.offsetWidth;
+        mobPanel.classList.add('mc-panel-up');
+      }
     }
     function renderMonthlyFeed(s) {
       const f = document.getElementById('monthly-feed-view'); if (!f) return;
-      if (!s.entries.length) { f.innerHTML = `<div class="py-16 text-center text-xs text-[#6E6368]">이번 달 등록된 내역이 없습니다.</div>`; return; }
+      const billingByDate = computeBillingPreviews().byDate;
+      const monthBillDates = Object.keys(billingByDate).filter(d => d.startsWith(currentMonth));
+      if (!s.entries.length && !monthBillDates.length) { f.innerHTML = `<div class="py-16 text-center text-xs text-[#6E6368]">이번 달 등록된 내역이 없습니다.</div>`; return; }
       const byDate = {}; s.entries.forEach(e => (byDate[e.date] ||= []).push(e));
+      monthBillDates.forEach(d => { byDate[d] ||= []; });
       const dn = ['일','월','화','수','목','금','토'];
       f.innerHTML = Object.keys(byDate).sort((a,b)=>b.localeCompare(a)).map(ds => {
         const [y,m,d] = ds.split('-').map(Number), wd = dn[new Date(y,m-1,d).getDay()], es = byDate[ds];
-        return `<div class="space-y-1.5"><div class="flex justify-between px-1"><span class="text-xs font-bold text-[#5A4F54]">${d}일 (${wd})</span></div><div class="bg-[#FFFFFF] rounded-xl border border-[#E1DCDF] divide-y divide-[#EEE9EC]">${es.map(e => {
+        const bs = billingByDate[ds] || [];
+        return `<div class="space-y-1.5"><div class="flex justify-between px-1"><span class="text-xs font-bold text-[#5A4F54]">${d}일 (${wd})</span></div>${bs.map(b=>`<button type="button" data-open-date="${ds}" class="feed-entry-btn w-full bg-[#F2EEF0] rounded-xl border border-dashed border-[#CFC7CB] px-3.5 py-2.5 flex items-center justify-between text-left hover:opacity-90"><div class="min-w-0"><div class="text-xs font-bold text-[#5A4F54] truncate">${escapeHtml(b.methodName)} 대금 예정 (${b.items.length}건)</div><div class="text-[10px] text-[#6E6368]">참고용 합계 · 이중 차감 없음</div></div><span class="text-sm font-bold tabular-nums text-[#5A4F54] shrink-0">${fmtWon(b.total)}</span></button>`).join('')}${es.length?`<div class="bg-[#FFFFFF] rounded-xl border border-[#E1DCDF] divide-y divide-[#EEE9EC]">${es.map(e => {
           const c = CATEGORY_MAP[e.category] || { color:'#B3A6AC', type:'spending' };
           const amtCls = c.type==='income'?'text-[#425454]':c.type==='invest'?'text-[#5A4F54]':'text-[#965C63]';
           return `<button type="button" data-open-date="${ds}" class="feed-entry-btn w-full px-3.5 py-3 flex items-center justify-between text-left hover:bg-[#F5F2F3]"><div class="flex items-center gap-2.5 min-w-0"><span class="w-2.5 h-2.5 rounded-full" style="background:${c.color}"></span><div class="min-w-0"><div class="text-sm font-bold truncate">${escapeHtml(e.memo)}</div><div class="text-[11px] text-[#6E6368]">${escapeHtml(e.category)} · ${escapeHtml(getMethodName(e.method))}</div></div></div><span class="text-sm font-bold tabular-nums ${amtCls}">${c.type==='income'?'+':c.type==='invest'?'':'-'}${fmtWon(e.amount)}</span></button>`;
-        }).join('')}</div></div>`;
+        }).join('')}</div>`:''}</div>`;
       }).join('');
       f.querySelectorAll('.feed-entry-btn').forEach(b => b.addEventListener('click', () => openDrawer(b.dataset.openDate)));
     }
-    function renderAnalytics(s) {
+    function animateBreakdownBars(containerId, replay) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const bars = container.querySelectorAll('[data-target-width]');
+      const reduceMotion = false;
+      if (!replay || reduceMotion) {
+        bars.forEach(bar => { bar.style.width = bar.dataset.targetWidth; });
+        return;
+      }
+      bars.forEach(bar => { bar.style.width = '0%'; });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        bars.forEach(bar => { bar.style.width = bar.dataset.targetWidth; });
+      }));
+    }
+    function buildDoughnutOptions() {
+      const reduceMotion = false;
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '66%',
+        animation: reduceMotion ? false : {
+          animateRotate: true,
+          animateScale: false,
+          duration: 900,
+          easing: 'easeOutQuart'
+        },
+        plugins: { legend: { display: false } }
+      };
+    }
+    function renderAnalytics(s, replay = false) {
       document.getElementById('analytics-total-spend').textContent = fmtWon(s.totalSpend);
       const items = SPENDING_CATEGORIES.map(cat => ({ cat, amount: s.catSpend[cat] || 0, info: CATEGORY_MAP[cat] })).sort((a,b)=>b.amount-a.amount);
       const active = items.filter(i => i.amount > 0);
@@ -870,15 +1142,57 @@
       else {
         empty.classList.add('hidden'); canvas.classList.remove('opacity-0');
         const data = { labels: active.map(i=>i.cat), datasets: [{ data: active.map(i=>i.amount), backgroundColor: active.map(i=>i.info.color), borderWidth: 2, borderColor: '#FFFFFF' }] };
+        if (replay && categoryChart) { categoryChart.destroy(); categoryChart = null; }
         if (categoryChart) { categoryChart.data = data; categoryChart.update(); }
-        else categoryChart = new Chart(canvas, { type: 'doughnut', data, options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { display: false } } } });
+        else categoryChart = new Chart(canvas, { type: 'doughnut', data, options: buildDoughnutOptions() });
       }
       document.getElementById('category-breakdown-list').innerHTML = items.map(i => {
         const pct = s.totalSpend > 0 ? (i.amount/s.totalSpend)*100 : 0;
-        return `<div class="space-y-1"><div class="flex justify-between text-xs"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${i.info.color}"></span><span>${i.cat}</span></div><span class="tabular-nums font-semibold">${fmtWon(i.amount)}</span></div><div class="w-full h-1.5 bg-[#EEE9EC] rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct.toFixed(1)}%;background:${i.info.color}"></div></div></div>`;
+        const w = pct.toFixed(1) + '%';
+        return `<div class="space-y-1"><div class="flex justify-between text-xs"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${i.info.color}"></span><span>${i.cat}</span></div><span class="tabular-nums font-semibold">${fmtWon(i.amount)}</span></div><div class="w-full h-1.5 bg-[#EEE9EC] rounded-full overflow-hidden"><div class="h-full rounded-full" data-target-width="${w}" style="width:${replay ? '0%' : w};background:${i.info.color};transition:width 700ms cubic-bezier(0.22,1,0.36,1)"></div></div></div>`;
       }).join('');
+      animateBreakdownBars('category-breakdown-list', replay);
     }
-    function renderInvestAnalytics(s) {
+    let investRevealObserver = null;
+    function observeInvestChartReveal(s) {
+      const card = document.getElementById('invest-analytics-card');
+      if (investRevealObserver) { investRevealObserver.disconnect(); investRevealObserver = null; }
+      if (!card || typeof IntersectionObserver === 'undefined') {
+        renderInvestAnalytics(s, true);
+        return;
+      }
+      // If card is already visible (tall screen / Canvas iframe), animate immediately
+      const rect = card.getBoundingClientRect ? card.getBoundingClientRect() : null;
+      const vh = window.innerHeight || document.documentElement?.clientHeight || 800;
+      if (rect && rect.top < vh * 0.96 && rect.bottom > 0) {
+        renderInvestAnalytics(s, true);
+        return;
+      }
+      // Prepare empty state before the card scrolls into view
+      if (investChart) { investChart.destroy(); investChart = null; }
+      const canvas = document.getElementById('invest-chart');
+      if (canvas) canvas.classList.add('opacity-0');
+      renderInvestAnalytics(s, false, true);
+      const triggerReveal = () => {
+        if (investRevealObserver) { investRevealObserver.disconnect(); investRevealObserver = null; }
+        window.removeEventListener('scroll', onScrollCheck);
+        if (lastRenderedSummary) renderInvestAnalytics(lastRenderedSummary, true);
+      };
+      const onScrollCheck = () => {
+        const r = card.getBoundingClientRect ? card.getBoundingClientRect() : null;
+        if (r && r.top < (window.innerHeight || 800) * 0.96 && r.bottom > 0) triggerReveal();
+      };
+      window.addEventListener('scroll', onScrollCheck, { passive: true });
+      investRevealObserver = new IntersectionObserver((entries) => {
+        if (entries.some(e => e.isIntersecting)) triggerReveal();
+      }, { threshold: 0.05 });
+      investRevealObserver.observe(card);
+      // Safety net so Canvas/sandboxed previews never stay stuck invisible
+      setTimeout(() => {
+        if (investRevealObserver) triggerReveal();
+      }, 1200);
+    }
+    function renderInvestAnalytics(s, replay = false, deferChart = false) {
       const invBy = s.endInvByType || {};
       const items = INVEST_TYPES.map(t => ({ key: t.key, color: t.color, amount: Number(invBy[t.key]) || 0 }));
       const total = items.reduce((a,b)=>a+Math.max(0,b.amount),0);
@@ -886,16 +1200,21 @@
       const active = items.filter(i => i.amount > 0);
       const empty = document.getElementById('invest-chart-empty-state'), canvas = document.getElementById('invest-chart');
       if (!active.length) { empty.classList.remove('hidden'); canvas.classList.add('opacity-0'); if (investChart) { investChart.destroy(); investChart = null; } }
-      else {
+      else if (deferChart) {
+        empty.classList.add('hidden'); canvas.classList.add('opacity-0');
+      } else {
         empty.classList.add('hidden'); canvas.classList.remove('opacity-0');
         const data = { labels: active.map(i=>i.key), datasets: [{ data: active.map(i=>i.amount), backgroundColor: active.map(i=>i.color), borderWidth: 2, borderColor: '#FFFFFF' }] };
+        if (replay && investChart) { investChart.destroy(); investChart = null; }
         if (investChart) { investChart.data = data; investChart.update(); }
-        else investChart = new Chart(canvas, { type: 'doughnut', data, options: { responsive: true, maintainAspectRatio: false, cutout: '66%', plugins: { legend: { display: false } } } });
+        else investChart = new Chart(canvas, { type: 'doughnut', data, options: buildDoughnutOptions() });
       }
       document.getElementById('invest-breakdown-list').innerHTML = items.map(i => {
         const pct = total > 0 ? (Math.max(0,i.amount)/total)*100 : 0;
-        return `<div class="space-y-1"><div class="flex justify-between text-xs"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${i.color}"></span><span>${i.key}</span></div><span class="tabular-nums font-semibold">${fmtWon(i.amount)}</span></div><div class="w-full h-1.5 bg-[#EEE9EC] rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct.toFixed(1)}%;background:${i.color}"></div></div></div>`;
+        const startZero = replay || deferChart;
+        return `<div class="space-y-1"><div class="flex justify-between text-xs"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${i.color}"></span><span>${i.key}</span></div><span class="tabular-nums font-semibold">${fmtWon(i.amount)}</span></div><div class="w-full h-1.5 bg-[#EEE9EC] rounded-full overflow-hidden"><div class="h-full rounded-full" data-target-width="${pct.toFixed(1)}%" style="width:${startZero ? '0%' : pct.toFixed(1) + '%'};background:${i.color};transition:width 700ms cubic-bezier(0.22,1,0.36,1)"></div></div></div>`;
       }).join('');
+      if (!deferChart) animateBreakdownBars('invest-breakdown-list', replay);
     }
     function renderAssetFlowTable(s) {
       const rows = [
@@ -950,7 +1269,7 @@
         return;
       }
       const months = Math.max(1, parseInt(sel.value, 10) || 1);
-      const amount = Number(document.getElementById('entry-amount').value) || 0;
+      const amount = parseAmountInput(document.getElementById('entry-amount').value);
       if (months >= 2) {
         repeatWrap.classList.add('hidden');
         document.getElementById('entry-repeat').value = 'none';
@@ -1004,9 +1323,41 @@
       document.getElementById('day-drawer-panel').classList.add('translate-x-full');
       setTimeout(() => document.getElementById('day-drawer').classList.add('hidden'), 220);
     }
+    let selectedRepeatWeekdays = new Set();
+    function renderRepeatWeekdayButtons() {
+      const key = [...selectedRepeatWeekdays].sort((a,b)=>a-b).join(',');
+      document.querySelectorAll('.repeat-wd-btn').forEach(btn => {
+        const wd = Number(btn.dataset.wd);
+        const on = selectedRepeatWeekdays.has(wd);
+        btn.className = on
+          ? 'repeat-wd-btn h-8 rounded-lg text-[11px] font-semibold border border-[#5A4F54] bg-[#5A4F54] text-[#F5F2F3] transition'
+          : 'repeat-wd-btn h-8 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#6E6368] transition';
+      });
+      document.querySelectorAll('.repeat-wd-preset').forEach(p => {
+        const match = (p.dataset.wdPreset === 'weekday' && key === '1,2,3,4,5')
+          || (p.dataset.wdPreset === 'weekend' && key === '0,6')
+          || (p.dataset.wdPreset === 'everyday' && key === '0,1,2,3,4,5,6');
+        p.className = match
+          ? 'repeat-wd-preset h-7 rounded-lg text-[11px] font-semibold border border-[#5A4F54] bg-[#5A4F54] text-[#F5F2F3] transition'
+          : 'repeat-wd-preset h-7 rounded-lg text-[11px] font-semibold border border-[#E1DCDF] bg-[#FFFFFF] text-[#5A4F54] transition';
+      });
+    }
+    function syncDefaultRepeatWeekday() {
+      const dStr = document.getElementById('entry-date')?.value || selectedDate || `${currentMonth}-01`;
+      const [y, m, d] = dStr.split('-').map(Number);
+      if (y && m && d) {
+        selectedRepeatWeekdays = new Set([new Date(y, m - 1, d).getDay()]);
+      }
+      renderRepeatWeekdayButtons();
+    }
     function updateRepeatUI() {
       const v = document.getElementById('entry-repeat').value;
+      const u = document.getElementById('entry-repeat-unit')?.value || 'month';
+      const showWeekdays = v === 'weekly' || v === 'biweekly' || (v === 'custom' && u === 'week');
       document.getElementById('repeat-custom-wrapper').classList.toggle('hidden', v !== 'custom');
+      const wdWrap = document.getElementById('repeat-weekdays-wrapper');
+      if (wdWrap) wdWrap.classList.toggle('hidden', !showWeekdays);
+      if (showWeekdays && selectedRepeatWeekdays.size === 0) syncDefaultRepeatWeekday();
       document.getElementById('repeat-end-wrapper').classList.toggle('hidden', v === 'none');
       document.getElementById('repeat-hint').classList.toggle('hidden', v === 'none');
     }
@@ -1014,9 +1365,12 @@
       document.getElementById('entry-id').value = '';
       document.getElementById('entry-date').value = selectedDate || `${currentMonth}-01`;
       document.getElementById('entry-memo').value = '';
+      document.getElementById('memo-autofill-hint')?.classList.add('hidden');
       document.getElementById('entry-amount').value = '';
       document.getElementById('entry-installment').value = '1';
       document.getElementById('entry-repeat').value = 'none';
+      selectedRepeatWeekdays = new Set();
+      syncDefaultRepeatWeekday();
       document.getElementById('repeat-settings-wrapper').classList.remove('hidden');
       document.getElementById('edit-scope-wrapper').classList.add('hidden');
       updateRepeatUI();
@@ -1025,9 +1379,10 @@
       document.getElementById('btn-cancel-edit').classList.add('hidden');
       setEntryTypeTab('spending');
     }
-    function generateRecurringDates(startStr, mode, interval, unit, endStr) {
-      const dates = [startStr]; if (mode === 'none') return dates;
+    function generateRecurringDates(startStr, mode, interval, unit, endStr, weekdays) {
+      if (mode === 'none') return [startStr];
       const [sy,sm,sd] = startStr.split('-').map(Number);
+      const startDate = new Date(sy, sm - 1, sd);
       let endLimit;
       if (endStr) {
         const [ey, em, ed] = endStr.split('-').map(Number);
@@ -1039,6 +1394,27 @@
       }
       let step = 1, u = 'month';
       if (mode==='daily'){step=1;u='day';} else if (mode==='weekly'){step=1;u='week';} else if (mode==='biweekly'){step=2;u='week';} else if (mode==='monthly'){step=1;u='month';} else if (mode==='yearly'){step=1;u='year';} else if (mode==='custom'){step=Math.max(1,+interval||1);u=unit||'month';}
+      const fmtD = (dt) => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      const wdArr = Array.isArray(weekdays) ? weekdays.filter(x => x >= 0 && x <= 6) : [];
+      if (u === 'week' && (mode === 'weekly' || mode === 'biweekly' || mode === 'custom') && wdArr.length > 0) {
+        const wdSet = new Set(wdArr);
+        const out = [];
+        const weekStart = new Date(sy, sm - 1, sd - startDate.getDay());
+        for (let w = 0; w < 260; w++) {
+          let anyInRange = false;
+          for (let dow = 0; dow < 7; dow++) {
+            const nd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + w * step * 7 + dow);
+            if (nd > endLimit) continue;
+            anyInRange = true;
+            if (nd < startDate) continue;
+            if (wdSet.has(nd.getDay())) out.push(fmtD(nd));
+          }
+          if (!anyInRange && new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + w * step * 7) > endLimit) break;
+          if (out.length >= 366) break;
+        }
+        return out.length > 0 ? out : [startStr];
+      }
+      const dates = [startStr];
       for (let i = 1; i < 366; i++) {
         let nd;
         if (u==='day') nd = new Date(sy, sm-1, sd+step*i);
@@ -1046,7 +1422,7 @@
         else if (u==='month') { const tm=(sm-1)+step*i, ty=sy+Math.floor(tm/12), tm2=tm%12; nd=new Date(ty, tm2, Math.min(sd, new Date(ty,tm2+1,0).getDate())); }
         else { const ty=sy+step*i; nd=new Date(ty, sm-1, Math.min(sd, new Date(ty,sm,0).getDate())); }
         if (nd > endLimit) break;
-        dates.push(`${nd.getFullYear()}-${String(nd.getMonth()+1).padStart(2,'0')}-${String(nd.getDate()).padStart(2,'0')}`);
+        dates.push(fmtD(nd));
       }
       return dates;
     }
@@ -1059,14 +1435,30 @@
     function renderDrawerEntries() {
       const list = document.getElementById('drawer-entries-list');
       const es = state.entries.filter(e => e.date === selectedDate);
-      document.getElementById('drawer-date-summary').textContent = `등록된 내역 ${es.length}건`;
-      list.innerHTML = es.length ? es.map(e => {
+      const billList = computeBillingPreviews().byDate[selectedDate] || [];
+      document.getElementById('drawer-date-summary').textContent = billList.length
+        ? `등록된 내역 ${es.length}건 · 대금 예정 ${billList.length}건`
+        : `등록된 내역 ${es.length}건`;
+      const billHtml = billList.map(b => `<div class="bg-[#F2EEF0] rounded-xl border border-dashed border-[#CFC7CB] p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FFFFFF] border border-[#CFC7CB] text-[#5A4F54]">대금 예정 · 참고용</span>
+            <div class="text-xs font-bold text-[#2C2629] mt-1">${escapeHtml(b.methodName)} 청구 합계 (${b.items.length}건)</div>
+          </div>
+          <span class="text-sm font-bold tabular-nums text-[#5A4F54] shrink-0">${fmtWon(b.total)}</span>
+        </div>
+        <div class="pt-1.5 border-t border-[#E1DCDF] space-y-1">
+          ${b.items.map(it => `<div class="flex items-center justify-between gap-2 text-[11px] text-[#6E6368]"><span class="truncate">${it.date.slice(5).replace('-','/')} ${escapeHtml(it.memo)}</span><span class="tabular-nums shrink-0">${fmtWon(it.amount)}</span></div>`).join('')}
+        </div>
+        <p class="text-[10px] text-[#6E6368]">* 구매일에 이미 자산에서 차감되었으므로 총 자산/예산에는 이중 반영되지 않습니다.</p>
+      </div>`).join('');
+      list.innerHTML = billHtml + (es.length ? es.map(e => {
         const c = CATEGORY_MAP[e.category] || { bg:'#F5F2F3', text:'#6E5752', border:'#EDE0DD', type:'spending' };
         return `<div class="bg-[#FFFFFF] rounded-xl border border-[#E1DCDF] p-3 flex items-center justify-between gap-2">
           <div class="min-w-0"><div class="flex flex-wrap gap-1 mb-1"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded border" style="background:${c.bg};color:${c.text};border-color:${c.border}">${escapeHtml(e.category)}</span>${e.repeatGroupId?`<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#EEE9EC] text-[#5A4F54]">반복</span>`:''}<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#F5F2F3] text-[#6E6368] border border-[#E1DCDF]">${escapeHtml(getMethodName(e.method))}</span></div><div class="text-sm font-semibold truncate">${escapeHtml(e.memo)}</div></div>
           <div class="flex flex-col items-end gap-1 shrink-0"><span class="text-sm font-bold tabular-nums ${c.type==='income'?'text-[#425454]':c.type==='invest'?'text-[#5A4F54]':'text-[#965C63]'}">${c.type==='income'?'+':c.type==='invest'?'':'-'}${fmtWon(e.amount)}</span><div class="flex gap-1 flex-wrap justify-end"><button type="button" data-edit="${e.id}" class="btn-edit-entry text-[10px] px-2 py-0.5 rounded bg-[#EEE9EC] text-[#5A4F54]">수정/이동</button><button type="button" data-del="${e.id}" class="btn-del-entry text-[10px] px-2 py-0.5 rounded bg-[#F6EEF0] text-[#844E55]">삭제</button>${e.repeatGroupId?`<button type="button" data-df-g="${e.repeatGroupId}" data-df-d="${e.date}" class="btn-del-future text-[10px] px-1.5 py-0.5 rounded bg-[#EEE9EC] text-[#844E55] border border-[#E2CDD1]">이후삭제</button><button type="button" data-ds="${e.repeatGroupId}" class="btn-del-series text-[10px] px-1.5 py-0.5 rounded bg-[#844E55] text-[#F5F2F3]">전체삭제</button>`:''}</div></div>
         </div>`;
-      }).join('') : `<div class="py-10 text-center text-xs text-[#6E6368]">등록된 내역이 없습니다.</div>`;
+      }).join('') : (billHtml ? '' : `<div class="py-10 text-center text-xs text-[#6E6368]">등록된 내역이 없습니다.</div>`));
       list.querySelectorAll('.btn-edit-entry').forEach(b => b.addEventListener('click', () => {
         const it = state.entries.find(x => x.id === b.dataset.edit); if (!it) return;
         const ct = CATEGORY_MAP[it.category]?.type || 'spending'; setEntryTypeTab(ct);
@@ -1074,7 +1466,7 @@
         if (ct==='spending') document.getElementById('entry-category').value = it.category;
         if (ct==='income') document.getElementById('entry-income-type').value = it.incomeType || '기타';
         document.getElementById('entry-method').value = PAYMENT_METHOD_MAP[it.method] ? it.method : (PAYMENT_METHODS[0]?.id || 'method1'); document.getElementById('entry-invest-type').value = it.investType || INVEST_TYPE_KEYS[0];
-        document.getElementById('entry-amount').value = it.amount;
+        document.getElementById('entry-amount').value = formatAmountInputValue(it.amount);
         document.getElementById('repeat-settings-wrapper').classList.add('hidden');
         document.getElementById('installment-wrapper').classList.add('hidden');
         document.getElementById('edit-scope-wrapper').classList.toggle('hidden', !it.repeatGroupId);
@@ -1096,7 +1488,7 @@
       c.innerHTML = tempMethods.map((m,i)=>`<div class="p-1.5 rounded-xl bg-[#F5F2F3] border border-[#E1DCDF] space-y-1.5">
         <div class="flex items-center gap-1.5">
           <input type="text" value="${escapeHtml(m.name)}" data-i="${i}" placeholder="결제수단 이름" class="pm-n flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-[#E1DCDF] bg-[#FFFFFF] text-xs" />
-          <input type="number" value="${+m.init||0}" data-i="${i}" class="pm-v w-24 sm:w-28 px-2 py-1.5 rounded-lg border border-[#E1DCDF] bg-[#FFFFFF] text-xs text-right tabular-nums" />
+          <input type="number" value="${+m.init ? +m.init : ''}" placeholder="0" data-i="${i}" class="pm-v w-24 sm:w-28 px-2 py-1.5 rounded-lg border border-[#E1DCDF] bg-[#FFFFFF] text-xs text-right tabular-nums" />
           <button type="button" data-i="${i}" class="pm-d shrink-0 text-[11px] px-2 py-1.5 rounded-lg bg-[#F6EEF0] text-[#844E55] disabled:opacity-40" ${tempMethods.length<=1?'disabled':''}>삭제</button>
         </div>
         <div class="flex items-center justify-between gap-2 px-1 text-[10px] text-[#5A4F54]">
@@ -1117,7 +1509,7 @@
     function updateInvPreview() { document.getElementById('set-invest-total-preview').textContent = `합계 ${fmtWon(tempInvs.reduce((a,t)=>a+(+t.init||0),0))}`; }
     function renderTempInvs() {
       const c = document.getElementById('set-invest-breakdown-fields');
-      c.innerHTML = tempInvs.map((t,i)=>`<div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full shrink-0" style="background:${t.color}"></span><input type="text" value="${escapeHtml(t.key)}" data-i="${i}" class="inv-n w-24 px-2 py-1 rounded-lg border border-[#E1DCDF] text-xs" /><input type="number" value="${+t.init||0}" data-i="${i}" class="inv-v flex-1 min-w-0 px-2 py-1 rounded-lg border border-[#E1DCDF] text-xs text-right tabular-nums" /><button type="button" data-i="${i}" class="inv-d text-[11px] px-2 py-1 rounded-lg bg-[#F6EEF0] text-[#844E55]" ${tempInvs.length<=1?'disabled':''}>삭제</button></div>`).join('');
+      c.innerHTML = tempInvs.map((t,i)=>`<div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full shrink-0" style="background:${t.color}"></span><input type="text" value="${escapeHtml(t.key)}" data-i="${i}" class="inv-n w-24 px-2 py-1 rounded-lg border border-[#E1DCDF] text-xs" /><input type="number" value="${+t.init ? +t.init : ''}" placeholder="0" data-i="${i}" class="inv-v flex-1 min-w-0 px-2 py-1 rounded-lg border border-[#E1DCDF] text-xs text-right tabular-nums" /><button type="button" data-i="${i}" class="inv-d text-[11px] px-2 py-1 rounded-lg bg-[#F6EEF0] text-[#844E55]" ${tempInvs.length<=1?'disabled':''}>삭제</button></div>`).join('');
       c.querySelectorAll('.inv-n').forEach(x=>x.addEventListener('input',()=>tempInvs[x.dataset.i].key=x.value));
       c.querySelectorAll('.inv-v').forEach(x=>x.addEventListener('input',()=>{tempInvs[x.dataset.i].init=+x.value||0;updateInvPreview();}));
       c.querySelectorAll('.inv-d').forEach(x=>x.addEventListener('click',()=>{if(tempInvs.length>1){tempInvs.splice(+x.dataset.i,1);renderTempInvs();updateInvPreview();}}));
@@ -1185,19 +1577,81 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('btn-prev-month').addEventListener('click',()=>{const i=state.months.indexOf(currentMonth);if(i>0){currentMonth=state.months[i-1];renderAll();}});
-      document.getElementById('btn-next-month').addEventListener('click',()=>{const i=state.months.indexOf(currentMonth);if(i<state.months.length-1){currentMonth=state.months[i+1];renderAll();}});
+      document.getElementById('btn-prev-month').addEventListener('click',()=>{const i=state.months.indexOf(currentMonth);if(i>0){mcPendingMonthDir='prev';mcReplayHomeAnim=true;currentMonth=state.months[i-1];renderAll();}});
+      document.getElementById('btn-next-month').addEventListener('click',()=>{const i=state.months.indexOf(currentMonth);if(i<state.months.length-1){mcPendingMonthDir='next';mcReplayHomeAnim=true;currentMonth=state.months[i+1];renderAll();}});
       document.querySelectorAll('.view-mode-btn').forEach(b=>b.addEventListener('click',()=>{calendarViewMode=b.dataset.view;updateViewModeUI();}));
-      document.getElementById('btn-open-add-month').addEventListener('click',()=>{const l=state.months[state.months.length-1]||'2027-12';let[y,m]=l.split('-').map(Number);if(++m>12){m=1;y++;}document.getElementById('new-month-year').value=y;document.getElementById('new-month-num').value=String(m).padStart(2,'0');document.getElementById('add-month-modal').classList.remove('hidden');});
+      const mToggle = document.getElementById('btn-toggle-month-menu');
+      const mPop = document.getElementById('month-popover');
+      if (mToggle && mPop) {
+        mToggle.addEventListener('click', (ev) => { ev.stopPropagation(); mPop.classList.toggle('hidden'); });
+        document.addEventListener('click', (ev) => { if (!mPop.contains(ev.target) && !mToggle.contains(ev.target)) mPop.classList.add('hidden'); });
+      }
+      document.getElementById('btn-open-add-month').addEventListener('click',()=>{mPop?.classList.add('hidden');const l=state.months[state.months.length-1]||'2027-12';let[y,m]=l.split('-').map(Number);if(++m>12){m=1;y++;}document.getElementById('new-month-year').value=y;document.getElementById('new-month-num').value=String(m).padStart(2,'0');document.getElementById('add-month-modal').classList.remove('hidden');});
       ['btn-close-add-month','btn-cancel-add-month','add-month-backdrop'].forEach(id=>document.getElementById(id).addEventListener('click',()=>document.getElementById('add-month-modal').classList.add('hidden')));
       document.getElementById('add-month-form').addEventListener('submit',e=>{e.preventDefault();const ym=`${document.getElementById('new-month-year').value}-${document.getElementById('new-month-num').value}`;ensureMonthExists(ym);currentMonth=ym;saveState();document.getElementById('add-month-modal').classList.add('hidden');renderAll();});
       ['btn-close-drawer','day-drawer-backdrop'].forEach(id=>document.getElementById(id).addEventListener('click',closeDrawer));
       document.getElementById('btn-cancel-edit').addEventListener('click',resetEntryForm);
       document.querySelectorAll('.entry-type-tab').forEach(b=>b.addEventListener('click',()=>setEntryTypeTab(b.dataset.type)));
       document.getElementById('entry-repeat').addEventListener('change',updateRepeatUI);
+      document.getElementById('entry-repeat-unit').addEventListener('change',updateRepeatUI);
+      document.querySelectorAll('.repeat-wd-btn').forEach(btn => btn.addEventListener('click', () => {
+        const wd = Number(btn.dataset.wd);
+        if (selectedRepeatWeekdays.has(wd)) {
+          if (selectedRepeatWeekdays.size > 1) selectedRepeatWeekdays.delete(wd);
+        } else {
+          selectedRepeatWeekdays.add(wd);
+        }
+        renderRepeatWeekdayButtons();
+      }));
       document.getElementById('entry-method').addEventListener('change',updateInstallmentUI);
       document.getElementById('entry-installment').addEventListener('change',updateInstallmentUI);
-      document.getElementById('entry-amount').addEventListener('input',updateInstallmentUI);
+      document.getElementById('entry-amount').addEventListener('input', () => { syncEntryAmountDisplay(); updateInstallmentUI(); });
+      document.querySelectorAll('.quick-amt-btn').forEach(btn => btn.addEventListener('click', () => {
+        const el = document.getElementById('entry-amount');
+        const cur = parseAmountInput(el.value);
+        el.value = formatAmountInputValue(cur + Number(btn.dataset.quickAmt));
+        updateInstallmentUI();
+      }));
+      document.getElementById('btn-clear-amt')?.addEventListener('click', () => {
+        const el = document.getElementById('entry-amount');
+        el.value = '';
+        updateInstallmentUI();
+      });
+      document.querySelectorAll('.repeat-wd-preset').forEach(btn => btn.addEventListener('click', () => {
+        if (btn.dataset.wdPreset === 'weekday') selectedRepeatWeekdays = new Set([1,2,3,4,5]);
+        else if (btn.dataset.wdPreset === 'weekend') selectedRepeatWeekdays = new Set([0,6]);
+        else selectedRepeatWeekdays = new Set([0,1,2,3,4,5,6]);
+        renderRepeatWeekdayButtons();
+      }));
+      let lastAutofillAmt = 0;
+      document.getElementById('entry-memo')?.addEventListener('input', (ev) => {
+        const hintEl = document.getElementById('memo-autofill-hint');
+        const txtEl = document.getElementById('memo-autofill-text');
+        if (!hintEl || !txtEl) return;
+        if (document.getElementById('entry-id')?.value) { hintEl.classList.add('hidden'); return; }
+        const q = (ev.target.value || '').trim().toLowerCase();
+        if (q.length < 2) { hintEl.classList.add('hidden'); return; }
+        const hit = [...state.entries].reverse().find(e => (e.memo || '').toLowerCase().includes(q));
+        if (!hit) { hintEl.classList.add('hidden'); return; }
+        const catInfo = CATEGORY_MAP[hit.category];
+        if (catInfo) {
+          setEntryTypeTab(catInfo.type === 'income' ? 'income' : catInfo.type === 'invest' ? 'invest' : 'spending');
+          if (catInfo.type === 'spending') { const cs = document.getElementById('entry-category'); if (cs) cs.value = hit.category; }
+          else if (catInfo.type === 'income' && hit.incomeType) { const is = document.getElementById('entry-income-type'); if (is) is.value = hit.incomeType; }
+          else if (catInfo.type === 'invest' && hit.investType) { const ivs = document.getElementById('entry-invest-type'); if (ivs) ivs.value = hit.investType; }
+        }
+        const ms = document.getElementById('entry-method');
+        if (ms && PAYMENT_METHOD_MAP[hit.method]) ms.value = hit.method;
+        lastAutofillAmt = Number(hit.amount) || 0;
+        const mName = PAYMENT_METHOD_MAP[hit.method]?.name || '';
+        txtEl.textContent = `최근: ${hit.category}${mName ? ' · ' + mName : ''} · ${fmtWon(lastAutofillAmt)}`;
+        hintEl.classList.remove('hidden');
+      });
+      document.getElementById('btn-apply-autofill-amt')?.addEventListener('click', () => {
+        if (!lastAutofillAmt) return;
+        document.getElementById('entry-amount').value = formatAmountInputValue(lastAutofillAmt);
+        updateInstallmentUI();
+      });
       document.getElementById('entry-date').addEventListener('change',updateInstallmentUI);
       document.querySelectorAll('input[name="installment-date-mode"]').forEach(r=>r.addEventListener('change',updateInstallmentUI));
       document.getElementById('new-method-credit').addEventListener('change',e=>{document.getElementById('new-method-billing-wrap').classList.toggle('hidden',!e.target.checked);});
@@ -1205,7 +1659,7 @@
         e.preventDefault();
         const id=document.getElementById('entry-id').value, td=document.getElementById('entry-date').value||selectedDate, memo=document.getElementById('entry-memo').value.trim();
         const category=currentEntryType==='income'?'수입':currentEntryType==='invest'?'투자':document.getElementById('entry-category').value;
-        const method=document.getElementById('entry-method').value, incomeType=document.getElementById('entry-income-type').value, investType=document.getElementById('entry-invest-type').value, amount=+document.getElementById('entry-amount').value;
+        const method=document.getElementById('entry-method').value, incomeType=document.getElementById('entry-income-type').value, investType=document.getElementById('entry-invest-type').value, amount=parseAmountInput(document.getElementById('entry-amount').value);
         if(!memo||!td||Number.isNaN(amount)) return; ensureMonthExists(td.slice(0,7));
         const fields={memo,category,method,incomeType,investType,amount};
         if(id){
@@ -1238,7 +1692,7 @@
               });
             });
           } else {
-            const ds=generateRecurringDates(td,document.getElementById('entry-repeat').value,document.getElementById('entry-repeat-interval').value,document.getElementById('entry-repeat-unit').value,document.getElementById('entry-repeat-end').value);
+            const ds=generateRecurringDates(td,document.getElementById('entry-repeat').value,document.getElementById('entry-repeat-interval').value,document.getElementById('entry-repeat-unit').value,document.getElementById('entry-repeat-end').value,[...selectedRepeatWeekdays]);
             const g=ds.length>1?'rg_'+Date.now():null;
             ds.forEach((d,i)=>{ensureMonthExists(d.slice(0,7));const ne={id:'e_'+Date.now()+'_'+i,date:d,memo,category,method,amount};if(g)ne.repeatGroupId=g;if(category==='투자')ne.investType=investType;if(category==='수입')ne.incomeType=incomeType;state.entries.push(ne);});
           }
@@ -1271,7 +1725,7 @@
           if(!nm)return;
           nextMethods.push({id:m.id,name:nm,init:+m.init||0,includeInTotal:m.includeInTotal!==false,isCreditCard:Boolean(m.isCreditCard),billingDay:m.isCreditCard?clampBillingDay(m.billingDay):null});
         });
-        if(!nextMethods.length) nextMethods.push({id:'method1',name:'생활계좌',init:0,includeInTotal:true,isCreditCard:false,billingDay:null});
+        if(!nextMethods.length) nextMethods.push({id:'method1',name:'내계좌',init:0,includeInTotal:true,isCreditCard:false,billingDay:null});
         state.paymentMethods=nextMethods;
         syncPaymentMethodsFromState();
         const fallbackId=state.paymentMethods[0].id;
