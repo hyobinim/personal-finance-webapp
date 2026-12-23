@@ -129,6 +129,26 @@ try{
     });
     const budgetLabels=()=>p.locator('#budget-summary-body [data-target-width]').evaluateAll(bars=>bars.slice(1).map(bar=>bar.parentElement.previousElementSibling.firstElementChild.textContent));
     assert.deepEqual(await budgetLabels(),['음식','교통','카페']);
+    const label=p.locator('#budget-total-percent');
+    assert.equal(await label.textContent(),'49%');
+    const alignment=await label.evaluate(e=>{
+      const range=document.createRange();range.selectNodeContents(e);
+      const text=range.getBoundingClientRect(), track=e.parentElement.getBoundingClientRect();
+      return {x:Math.abs((text.left+text.right-track.left-track.right)/2),y:Math.abs((text.top+text.bottom-track.top-track.bottom)/2)};
+    });
+    assert.ok(alignment.x<2 && alignment.y<3,JSON.stringify(alignment));
+    const originalBudget=await p.evaluate(()=>window.__moneycalApp.snapshot());
+    await p.evaluate(()=>{
+      const s=window.__moneycalApp.snapshot();
+      s.budgets={교통:10000,카페:10000,음식:10000};
+      s.entries=s.entries.filter(e=>e.id==='rank-a');s.entries[0].amount=700;
+      window.__moneycalApp.replace(s);
+    });
+    assert.equal(await label.textContent(),'2%');
+    const percentLabels=await p.locator('#budget-summary-body [data-target-width]').evaluateAll(bars=>bars.map(b=>b.nextElementSibling.textContent));
+    assert.deepEqual(percentLabels,['2%','7%','0%','0%']);
+    await p.evaluate(s=>window.__moneycalApp.replace(s),originalBudget);
+
     await p.locator('.bottom-tab-btn[data-tab="stats"]').click();
     await p.waitForFunction(()=>Chart.getChart('category-chart')&&Chart.getChart('invest-chart'));
     const chartLabels=id=>p.evaluate(id=>Array.from(Chart.getChart(id).data.labels),id);
