@@ -37,7 +37,7 @@ try{
    const page=await context.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGEERROR',e.message)});
    await page.goto(origin);await page.waitForFunction(()=>window.__moneycalApp&&document.querySelector('#mc-config-open'),{},{timeout:8000}).catch(async e=>{console.error(await page.evaluate(()=>({ready:document.readyState,app:!!window.__moneycalApp,host:!!document.querySelector('#mc-cloud-ui'),scripts:[...document.scripts].map(s=>s.src||'inline')})));throw e});
    await page.evaluate(()=>localStorage.setItem('expense_asset_calendar_mauve_blank_flow_v1','ORIGINAL-MUST-REMAIN'));
-   if(!loggedIn){await page.locator('#mc-gate-google').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#mc-gate-google').disabled);assert.ok(await page.locator('#mc-login-gate').isVisible());await page.locator('#mc-gate-google').click();}
+   if(!loggedIn){await page.locator('#mc-gate-google').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#mc-gate-google').disabled);assert.ok(await page.locator('#mc-login-gate').isVisible());assert.equal(await page.locator('#mc-gate-guest').textContent(),'회원가입 없이 체험하기');await page.locator('#mc-gate-google').click();}
    await page.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료',{},{timeout:20000});
    assert.equal(await page.locator('footer #mc-cloud-ui').count(),1);
    assert.equal(await page.locator('#mc-cloud-ui .mc-sync').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
@@ -62,6 +62,39 @@ try{
  assert.equal(await p2.locator('#mc-cloud-ui').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
  await p2.setViewportSize({width:390,height:844});
  assert.equal(await p2.evaluate(()=>window.__moneycalApp.snapshot().entries[0].amount),1500);
+ // Monthly budget feature: default, per-month override, cross-device, reset.
+ await p1.locator('#btn-open-settings').click();
+ await p1.locator('.bud-i[data-bcat="음식"]').fill('300000');
+ await p1.locator('#settings-form button[type=submit]').click();
+ await p1.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료');
+ await p1.locator('#btn-open-budget-settings').click();
+ const editMonth=await p1.locator('#monthly-budget-title').textContent();
+ const currentYM=await p1.evaluate(()=>document.querySelector('.month-pill[aria-current=true]')?.dataset.month||document.getElementById('monthly-budget-title').textContent.match(/(\d{4})년 (\d+)월/).slice(1).map((v,i)=>i?v.padStart(2,'0'):v).join('-'));
+ await p1.getByRole('spinbutton',{name:'음식 예산'}).fill('400000');
+ await p1.locator('#monthly-budget-form button[type=submit]').click();
+ await p1.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료');
+ assert.equal(await p1.evaluate(ym=>window.__moneycalApp.snapshot().settings.monthlyBudgets[ym]['음식'],currentYM),400000);
+ assert.equal(await p1.evaluate(()=>window.__moneycalApp.snapshot().budgets['음식']),300000);
+ await p2.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await p2.waitForFunction(ym=>window.__moneycalApp.snapshot().settings.monthlyBudgets?.[ym]?.['음식']===400000,currentYM);
+ const nextYM=await p1.evaluate(ym=>window.__moneycalApp.snapshot().months.find(m=>m!==ym),currentYM);
+ await p1.locator('#btn-toggle-month-menu').click();
+ await p1.locator('.month-pill[data-month="'+nextYM+'"]').click();
+ await p1.locator('#btn-open-budget-settings').click();
+ assert.equal(await p1.getByRole('spinbutton',{name:'음식 예산'}).inputValue(),'300000');
+ await p1.locator('#monthly-budget-cancel').click();
+ await p1.locator('#btn-toggle-month-menu').click();
+ await p1.locator('.month-pill[data-month="'+currentYM+'"]').click();
+ await p1.locator('#btn-open-budget-settings').click();
+ assert.equal(await p1.locator('#monthly-budget-title').textContent(),editMonth);
+ assert.equal(await p1.getByRole('spinbutton',{name:'음식 예산'}).inputValue(),'400000');
+ await p1.locator('#monthly-budget-default').click();
+ await p1.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료');
+ assert.equal(await p1.evaluate(()=>window.__moneycalApp.snapshot().settings.monthlyBudgets),undefined);
+ await p1.locator('#btn-open-budget-settings').click();
+ assert.equal(await p1.getByRole('spinbutton',{name:'음식 예산'}).inputValue(),'300000');
+ await p1.locator('#monthly-budget-cancel').click();
+ console.log('PASS: month-specific budget override, default isolation, cross-device sync and restore.');
  // Existing tabs and chart still render on mobile.
  await p2.locator('.bottom-tab-btn[data-tab="ledger"]').click();
  assert.ok(await p2.locator('#calendar-grid').isVisible());
