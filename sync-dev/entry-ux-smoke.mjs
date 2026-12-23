@@ -18,6 +18,9 @@ try{
   await ctx.route(origin+'/api/**',r=>r.fulfill({status:401,contentType:'application/json',body:'{"error":"Authentication required"}'}));
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.goto(origin);await p.locator('#mc-gate-guest').click();
+  const insets=await p.locator('#asset-flow-table').evaluate(table=>Array.from(table.rows).map(row=>[parseFloat(getComputedStyle(row.cells[0]).paddingLeft),parseFloat(getComputedStyle(row.cells[row.cells.length-1]).paddingRight)]));
+  assert.ok(insets.length>1&&insets.every(([left,right])=>left>=8&&left===right&&left===insets[0][0]));
+
   await p.locator('.bottom-tab-btn[data-tab="ledger"]').click();
   const date=await p.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
   const today=p.locator('.day-cell[aria-current="date"]');
