@@ -67,8 +67,8 @@ function boot(){
  <p>내 돈의 흐름을 한곳에.<br>Google 계정으로 로그인하면 모든 기기에서 같은 가계부를 사용할 수 있어요.</p>
  <div class="mc-gate-status" id="mc-gate-status" role="status" aria-live="polite">계정 확인 중…</div>
  <form method="post" action="/api/auth/login"><button class="mc-google" id="mc-gate-google" type="submit" disabled><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.5-.1-3-.4-4.5H24v8.5h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-15.2Z"/><path fill="#34A853" d="M24 44c5.5 0 10-1.8 13.5-4.9l-6.6-5a12.5 12.5 0 0 1-18.6-7.2H5.5v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.3 27a12 12 0 0 1 0-6V16H5.5a20 20 0 0 0 0 16l6.8-5Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8A20 20 0 0 0 5.5 16l6.8 5A12 12 0 0 1 24 12Z"/></svg>Google 계정으로 시작하기</button></form>
- <button class="mc-guest" id="mc-gate-guest" type="button" disabled>기기에서만 사용하기 · 동기화 안 함</button>
- <small>공용 기기에서는 로그아웃을 해 주세요. 중요한 기록은 JSON으로 별도 백업하세요.</small>
+ <button class="mc-guest" id="mc-gate-guest" type="button" disabled>회원가입 없이 체험하기</button>
+ <small>체험 기록은 이 기기에만 저장되며 계정과 자동 동기화되지 않습니다.<br>중요한 기록은 JSON으로 별도 백업하세요.</small>
  </div>`;
  document.body.appendChild(gate);
  let inertBefore=new Map(),overflowBefore='',gateOpen=false;
