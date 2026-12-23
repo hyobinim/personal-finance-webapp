@@ -21,26 +21,29 @@ const token={access_token:jwt,token_type:'bearer',expires_in:3600,expires_at:now
 let down=false;
 const contexts=[];
 try{
- async function setup(){
+ async function setup(loggedIn=true){
+   let signedIn=loggedIn;
    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});contexts.push(context);
    await context.route(origin+'/api/**',async route=>{
      const url=new URL(route.request().url());const respond=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
      if(down)return route.abort();
-     if(url.pathname==='/api/session')return respond({uid,project:'okcmjirxahzoedkkmgzc'});
+     if(url.pathname==='/api/auth/login'){signedIn=true;return route.fulfill({status:303,headers:{location:origin+'/'}});}
+     if(url.pathname==='/api/session')return signedIn?respond({uid,project:'okcmjirxahzoedkkmgzc'}):respond({error:'Authentication required'},401);
      if(url.pathname==='/api/sync/pull')return respond({status:'ok',rows:raw.pull()});
      if(url.pathname==='/api/sync/apply')return respond(raw.apply(route.request().postDataJSON()));
-     if(url.pathname==='/api/auth/logout')return respond({ok:true});
+     if(url.pathname==='/api/auth/logout'){signedIn=false;return respond({ok:true});}
      return respond({message:'unexpected request'},400);
    });
    const page=await context.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGEERROR',e.message)});
    await page.goto(origin);await page.waitForFunction(()=>window.__moneycalApp&&document.querySelector('#mc-config-open'),{},{timeout:8000}).catch(async e=>{console.error(await page.evaluate(()=>({ready:document.readyState,app:!!window.__moneycalApp,host:!!document.querySelector('#mc-cloud-ui'),scripts:[...document.scripts].map(s=>s.src||'inline')})));throw e});
    await page.evaluate(()=>localStorage.setItem('expense_asset_calendar_mauve_blank_flow_v1','ORIGINAL-MUST-REMAIN'));
+   if(!loggedIn){await page.locator('#mc-gate-google').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#mc-gate-google').disabled);assert.ok(await page.locator('#mc-login-gate').isVisible());await page.locator('#mc-gate-google').click();}
    await page.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료',{},{timeout:20000});
    assert.equal(await page.title(),'pennymap');
    assert.equal(await page.locator('link[rel=apple-touch-icon]').getAttribute('href'),'./pennymap-icon.png');
    assert.deepEqual(errors,[]);return page;
  }
- const p1=await setup();
+ const p1=await setup(false);
  const initial=await p1.evaluate(()=>window.__moneycalApp.initial());
  const entry={id:'e_qa-1',date:initial.months[0]+'-23',memo:'가상 QA',category:'음식',method:initial.paymentMethods[0].id,amount:1500};
  const backup={...initial,entries:[entry]};
@@ -48,7 +51,7 @@ try{
  await p1.setInputFiles('#mc-file',{name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
  await p1.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료'&&window.__moneycalApp.snapshot().entries.length===1);
  assert.equal(raw.pull().find(r=>r.key==='entry:e_qa-1').value.amount,1500);
- const p2=await setup();
+ const p2=await setup(false);
  assert.equal(await p2.evaluate(()=>window.__moneycalApp.snapshot().entries[0].amount),1500);
  // Existing tabs and chart still render on mobile.
  await p2.locator('.bottom-tab-btn[data-tab="ledger"]').click();
@@ -67,10 +70,10 @@ try{
  await p1.click('#btn-submit-entry');await p1.click('#btn-close-drawer');
  await p1.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent.includes('연결/인증 확인'),{},{timeout:15000});
  assert.equal(raw.pull().filter(r=>r.key.startsWith('entry:')).length,1);
- down=false;await p1.click('#mc-now');
+ down=false;await p1.evaluate(()=>window.dispatchEvent(new Event('online')));
  await p1.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료');
- await p2.click('#mc-now');await p2.waitForFunction(()=>window.__moneycalApp.snapshot().entries.length===2);
+ await p2.evaluate(()=>window.dispatchEvent(new Event('focus')));await p2.waitForFunction(()=>window.__moneycalApp.snapshot().entries.length===2);
  assert.equal(await p1.evaluate(()=>localStorage.getItem('expense_asset_calendar_mauve_blank_flow_v1')),'ORIGINAL-MUST-REMAIN');
- await p1.screenshot({path:'/tmp/moneycal-sync-mobile.png',fullPage:false});
- console.log('PASS: mobile branded shell, two synthetic cookie session contexts, JSON import, cross-device pull, offline retry, calendar/list/statistics tabs, actual offline entry form and original storage sentinel.');
+ await p2.locator('#mc-logout').click();await p2.locator('#mc-login-gate').waitFor({state:'visible'});assert.ok(await p2.locator('#mc-gate-google').isEnabled());await p2.locator('#mc-gate-google').click();await p2.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료'&&window.__moneycalApp.snapshot().entries.length===2);await p1.screenshot({path:'/tmp/moneycal-sync-mobile.png',fullPage:false});
+ console.log('PASS: welcome/login gate, simulated Google login/logout/relogin, automatic cross-device refresh and offline retry, JSON import, calendar/list/statistics, original storage sentinel.');
 }finally{for(const c of contexts)await c.close();await browser.close();server.close();}
