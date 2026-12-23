@@ -24,7 +24,7 @@ try{
   assert.equal(await today.count(),1);assert.equal(await today.getAttribute('data-date'),date);
   assert.equal(await today.evaluate(e=>getComputedStyle(e).outlineWidth),'1px');
   assert.equal(await today.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(167, 165, 168)');
-  async function open(){await today.locator(".day-date-trigger:visible").click();if(await p.locator('#btn-mobile-add-entry').isVisible())await p.locator('#btn-mobile-add-entry').click();await p.locator('#entry-memo').waitFor({state:'visible'});}
+  async function open(){const trigger=today.locator(".day-date-trigger:visible");await trigger.click();assert.ok(await p.locator('#day-drawer').isHidden());await trigger.click();await p.locator('#entry-memo').waitFor({state:'visible'});assert.equal(await p.locator('#entry-id').inputValue(),'');}
   await open();
   assert.equal(await today.evaluate(e=>getComputedStyle(e).boxShadow),"none");
   const fontSizes=await p.locator('#entry-form input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]),#entry-form select,#entry-form textarea').evaluateAll(es=>es.map(e=>parseFloat(getComputedStyle(e).fontSize)));
@@ -48,18 +48,31 @@ try{
   assert.equal(await p.locator('#btn-submit-entry').textContent(),'수정 내용 저장');
   await p.locator('#entry-amount').fill('2500');
   await p.locator('#btn-submit-entry').click();
-  await p.locator('#btn-close-drawer').click();await p.locator('#day-drawer').waitFor({state:'hidden'});
+  await p.locator('#day-drawer').waitFor({state:'hidden'});
   await p.locator('.view-mode-btn[data-view="list"]').click();
   await p.locator('.feed-entry-btn').filter({hasText:'첫 거래'}).click();
   assert.equal(await p.locator('#entry-id').inputValue(),first.id);
   assert.equal(await p.locator('#entry-amount').inputValue(),'1,000');
   await p.locator('#entry-amount').fill('1500');await p.locator('#btn-submit-entry').click();
+  await p.locator('#day-drawer').waitFor({state:'hidden'});
+  // List has an explicit create button; direct editing never resets into a new entry form.
+  await p.locator('#btn-feed-add-entry').click();
+  assert.equal(await p.locator('#entry-id').inputValue(),'');
+  assert.equal(await p.locator('#entry-date').inputValue(),date);
   await p.locator('#btn-close-drawer').click();await p.locator('#day-drawer').waitFor({state:'hidden'});
+  await p.locator('.view-mode-btn[data-view="calendar"]').click();
+  assert.ok(await p.locator('#btn-feed-add-entry').isHidden());
+  await p.locator('#calendar-bottom-add').click();assert.equal(await p.locator('#entry-date').inputValue(),date);
+  await p.locator('#btn-close-drawer').click();await p.locator('#day-drawer').waitFor({state:'hidden'});
+  if(await p.locator('.calendar-blank-add').count()){
+    await p.locator('.calendar-blank-add').first().click();assert.equal(await p.locator('#entry-date').inputValue(),date);
+    await p.locator('#btn-close-drawer').click();await p.locator('#day-drawer').waitFor({state:'hidden'});
+  }
   const after=await p.evaluate(()=>window.__moneycalApp.snapshot().entries);
   assert.equal(after.length,2);assert.equal(after.find(e=>e.id===first.id).amount,1500);assert.equal(after.find(e=>e.id===second.id).amount,2500);
   assert.deepEqual(errors,[]);await p.reload();await p.locator('#mc-gate-guest').click();
   assert.equal(await p.evaluate(()=>window.__moneycalApp.snapshot().entries.length),2);
-  console.log('PASS',name,'touch-safe fonts, today border, valid auto-close, invalid stays open, direct calendar/list editing without duplicates, persistence');
+  console.log('PASS',name,'touch-safe fonts, today border, valid auto-close, invalid stays open, two-tap add, blank add, explicit list add, direct editing without duplicates, persistence');
   await ctx.close();
  }
 }finally{await browser.close();server.close();}
