@@ -26,6 +26,7 @@ try{
   assert.equal(await today.evaluate(e=>getComputedStyle(e).outlineColor),'rgb(167, 165, 168)');
   async function open(){await today.click();if(await p.locator('#btn-mobile-add-entry').isVisible())await p.locator('#btn-mobile-add-entry').click();await p.locator('#entry-memo').waitFor({state:'visible'});}
   await open();
+  assert.equal(await today.evaluate(e=>getComputedStyle(e).boxShadow),"none");
   const fontSizes=await p.locator('#entry-form input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]),#entry-form select,#entry-form textarea').evaluateAll(es=>es.map(e=>parseFloat(getComputedStyle(e).fontSize)));
   if(name!=='desktop')assert.ok(fontSizes.every(n=>n>=16),JSON.stringify(fontSizes));
   else assert.equal(await p.locator('#entry-memo').evaluate(e=>getComputedStyle(e).fontSize),'14px');
