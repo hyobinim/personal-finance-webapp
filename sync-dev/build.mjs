@@ -86,7 +86,7 @@ patch('        state.budgets = nextBudgets;',`        state.budgets = nextBudget
 
 patch("const STORAGE_KEY = 'expense_asset_calendar_mauve_blank_flow_v1';","const STORAGE_KEY = 'moneycal-sync-dev-guest-v2';");
 patch('function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }',
-'function saveState() { if(window.__moneycalCloudCapture){window.__moneycalCloudCapture(state);return;} try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { alert("개발판 로컬 저장 실패. JSON 백업이 필요합니다."); } }');
+'function saveState() { if(window.__moneycalCloudCapture)return window.__moneycalCloudCapture(state); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; } catch (e) { alert("기기 저장 실패. JSON 백업이 필요합니다."); return false; } }');
 patch("const g = 'inst_' + Date.now();","const g = 'inst_' + crypto.randomUUID();");
 patch("id: 'e_' + Date.now() + '_' + i,","id: 'e_' + crypto.randomUUID(),");
 patch("const g=ds.length>1?'rg_'+Date.now():null;","const g=ds.length>1?'rg_'+crypto.randomUUID():null;");
@@ -97,6 +97,31 @@ patch('</header>','</header>\n<section id="mc-cloud-ui"></section>');
 patch("      setActiveTab('home');\n      populateSelectOptions(); renderAll();",
 "      setActiveTab('home');\n      populateSelectOptions(); renderAll();\n      window.__moneycalApp = {snapshot:()=>structuredClone(state), initial:()=>{const s=getDefaultState();s.settings.excludeRecurringFromBudget=true;const ym=getCurrentYearMonth();if(!s.months.includes(ym)){s.months.push(ym);s.months.sort();}return flowApplyPalette(s);}, replace:(next)=>{state=structuredClone(next);syncPaymentMethodsFromState();syncCategoriesFromState();syncInvestTypesFromState();if(!state.months.includes(currentMonth))currentMonth=state.months[0];selectedDate=null;mobileSelectedDate=null;closeDrawer();populateSelectOptions();renderAll();}};");
 patch('</body>','<script defer src="./cloud-ui.bundle.js"></script>\n</body>');
+// Entry UX: prevent touch-device focus zoom without disabling pinch zoom.
+patch('</head>',`<style id="pennymap-entry-ux">
+@media (any-pointer: coarse), (max-width: 640px) {
+  #entry-form input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]),
+  #entry-form select, #entry-form textarea { font-size:16px !important; }
+}
+#calendar-grid .day-cell[aria-current="date"] {
+  outline: 1px solid #a7a5a8;
+  outline-offset: -1px;
+}
+</style></head>`);
+patch('      const cells = [];\n      for (let i = 0; i < startWd;', '      const cells = [];\n      const today = new Date(), todayKey = getCurrentYearMonth() + "-" + String(today.getDate()).padStart(2,"0");\n      for (let i = 0; i < startWd;');
+patch('data-date="${ds}" class="day-cell', 'data-date="${ds}" ${ds===todayKey ? \'aria-current="date"\' : \'\'} class="day-cell');
+patch('    function openDrawer(ds) {\n      selectedDate', '    let drawerCloseTimer;\n    function openDrawer(ds) {\n      clearTimeout(drawerCloseTimer);\n      selectedDate');
+patch("      setTimeout(() => document.getElementById('day-drawer').classList.add('hidden'), 220);", "      clearTimeout(drawerCloseTimer);\n      drawerCloseTimer = setTimeout(() => document.getElementById('day-drawer').classList.add('hidden'), 220);");
+patch('if(!memo||!td||Number.isNaN(amount)) return; ensureMonthExists(td.slice(0,7));','if(!memo||!td||Number.isNaN(amount)) return; const beforeAdd = id ? null : structuredClone(state); ensureMonthExists(td.slice(0,7));');
+patch('        saveState();resetEntryForm();renderDrawerEntries();renderAll();\n      });', `        const saved = saveState();
+        if (!id && saved === false) { state = beforeAdd; renderAll(); return; }
+        if (!id) {
+          if(document.getElementById('entry-form').contains(document.activeElement)) document.activeElement.blur();
+          if(td.startsWith(currentMonth)) mobileSelectedDate = td;
+          closeDrawer();
+        }
+        resetEntryForm();renderDrawerEntries();renderAll();
+      });`);
 await applyCardSettlement(patch);
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,'index.html'),html);
