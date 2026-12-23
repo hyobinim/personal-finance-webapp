@@ -5,32 +5,45 @@ const labels={ready:'동기화 완료',pending:'기기 저장 · 동기화 대�
 function boot(){
  const app=window.__moneycalApp, host=document.querySelector('#mc-cloud-ui');
  if(!app||!host)return;
+ const footer=document.querySelector('footer');
+ if(footer){footer.replaceChildren(host);}
  const guest=app.snapshot();let session=null,api=null,journal=null,unlock=null,accountEmail='',timer=null,fatal=false,loginBusy=false;
  host.innerHTML=`<style>
- #mc-cloud-ui{max-width:1440px;margin:0 auto;width:100%;padding:8px 16px;color:#58445e}
- #mc-cloud-ui .mc-sync{background:#fff;border:1px solid #e3dbe5;border-radius:18px;padding:12px 14px}
+ #mc-cloud-ui{max-width:1440px;margin:0 auto;width:100%;padding:0!important;color:#74677a!important}
+ #mc-cloud-ui .mc-sync{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important}
  #mc-cloud-ui .mc-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
  #mc-cloud-ui button{background:#f5eff6;border:1px solid #dacbdf;color:#604468;border-radius:12px;font-weight:700;font-size:12px;min-height:36px;padding:7px 11px}
  #mc-cloud-ui button.primary{background:#6e5076;color:white;border-color:#6e5076}
  #mc-cloud-ui button:disabled{opacity:.45}
  #mc-cloud-ui label{font-size:12px;font-weight:700;display:block;margin-top:9px}
  #mc-cloud-ui input:not([type=file]){background:#f9f6fa;border:1px solid #ddd1df;border-radius:10px;padding:10px;width:100%;font-size:16px;box-sizing:border-box;color:#34273a}
- #mc-cloud-ui .mc-status{font-size:13px;font-weight:750;flex:1;min-width:150px}
+ #mc-cloud-ui .mc-footer-state{display:flex;align-items:center;justify-content:center;margin:0 0 6px}
+ #mc-cloud-ui .mc-status{flex:none!important;min-width:0!important;font-size:12px!important;font-weight:650!important;display:inline-flex!important;align-items:center;gap:6px;color:#74677a!important}
+ #mc-cloud-ui .mc-status::before{content:'';height:6px;width:6px;background:#9b809f;border-radius:50%;flex:none}
+ #mc-cloud-ui .mc-status[data-state=offline]::before,#mc-cloud-ui .mc-status[data-state=conflict]::before{background:#964659}
+ #mc-cloud-ui .mc-footer-menu{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0}
+ #mc-cloud-ui .mc-footer-menu button{background:transparent!important;border:0!important;padding:0 10px!important;color:#73647a!important;font-size:12px!important;font-weight:550!important;min-height:44px;border-radius:0!important;box-shadow:none!important;white-space:nowrap;position:relative}
+ #mc-cloud-ui .mc-footer-menu button:not([hidden])~button:not([hidden])::before{content:'';position:absolute;left:0;top:17px;height:10px;width:1px;background:#ded3e0}
+ #mc-cloud-ui .mc-footer-menu button:hover{text-decoration:underline}
+ #mc-cloud-ui .mc-footer-menu button:focus-visible{outline:2px solid #96739e;outline-offset:-3px}
+ #mc-cloud-ui .mc-account{display:none!important}
+ #mc-cloud-ui .mc-form{margin-inline:auto}
+ #mc-cloud-ui .mc-row{justify-content:center}
  #mc-cloud-ui .mc-description{font-size:12px;color:#776a7c;margin-top:7px}
  #mc-cloud-ui .mc-error{color:#964659;font-size:13px;margin-top:6px}
  #mc-cloud-ui [hidden]{display:none!important}
  #mc-cloud-ui .mc-account{font-size:12px;margin:8px 0;overflow-wrap:anywhere}
  #mc-cloud-ui .mc-form{max-width:520px;margin-top:10px}
  </style><div class="mc-sync">
- <div class="mc-row"><span class="mc-status" id="mc-sync-status" role="status" aria-live="polite">개발판 · 기기에만 저장</span><button id="mc-config-open">Google 로그인</button><button id="mc-now" hidden>동기화</button><button id="mc-logout" hidden>로그아웃</button></div>
- <div class="mc-description">가상 데이터 전용 테스트입니다. 기존 가계부 저장 공간을 사용하지 않습니다.</div>
+ <div class="mc-footer-state"><span class="mc-status" id="mc-sync-status" role="status" aria-live="polite">기기에만 저장</span></div>
+ <div class="mc-footer-menu"><button id="mc-config-open">Google 로그인</button><button id="mc-now" hidden>지금 동기화</button><button id="mc-logout" hidden>로그아웃</button><button id="mc-export">JSON 백업</button><button id="mc-import">JSON 가져오기</button></div>
+ <input id="mc-file" type="file" accept="application/json,.json" hidden>
  <div class="mc-account" id="mc-account" hidden></div>
  <form class="mc-form" id="mc-login" method="post" action="/api/auth/login" hidden>
- <div class="mc-description">Google 계정으로 로그인하면 여러 기기에서 같은 가계부를 사용할 수 있습니다. 개발용 가상 데이터만 입력해 주세요.</div>
+ <div class="mc-description">Google 계정으로 로그인하면 여러 기기에서 같은 가계부를 사용할 수 있습니다. 로그인 전 기기에 저장한 기록은 자동으로 옮겨지지 않습니다.</div>
  <div class="mc-row" style="margin-top:10px"><button class="primary" id="mc-signin" type="submit">Google 계정으로 시작하기</button><button type="button" id="mc-config-close">닫기</button></div>
  </form>
  <div id="mc-conflict" hidden><p class="mc-error">다른 기기와 같은 기록을 수정했어요. 서버에 덮어쓰지 않고 내 내용을 보존했습니다. JSON 백업 후 서버 기록을 선택하거나 확인해 주세요.</p><button id="mc-accept-remote">내 백업 다운로드 후 서버 내용 사용</button></div>
- <div class="mc-row" style="margin-top:9px"><button id="mc-export">JSON 백업</button><button id="mc-import">JSON 가져오기</button><input id="mc-file" type="file" accept="application/json,.json" hidden></div>
  <div class="mc-error" id="mc-error" role="alert" hidden></div>
  </div>`;
  const $=id=>document.getElementById(id),show=(id,v)=>{$(id).hidden=!v};
@@ -54,8 +67,8 @@ function boot(){
  <p>내 돈의 흐름을 한곳에.<br>Google 계정으로 로그인하면 모든 기기에서 같은 가계부를 사용할 수 있어요.</p>
  <div class="mc-gate-status" id="mc-gate-status" role="status" aria-live="polite">계정 확인 중…</div>
  <form method="post" action="/api/auth/login"><button class="mc-google" id="mc-gate-google" type="submit" disabled><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.5-.1-3-.4-4.5H24v8.5h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-15.2Z"/><path fill="#34A853" d="M24 44c5.5 0 10-1.8 13.5-4.9l-6.6-5a12.5 12.5 0 0 1-18.6-7.2H5.5v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.3 27a12 12 0 0 1 0-6V16H5.5a20 20 0 0 0 0 16l6.8-5Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8A20 20 0 0 0 5.5 16l6.8 5A12 12 0 0 1 24 12Z"/></svg>Google 계정으로 시작하기</button></form>
- <button class="mc-guest" id="mc-gate-guest" type="button" disabled>기기에서만 테스트하기 · 동기화 안 함</button>
- <small>가상 데이터 전용 개발판입니다. 실제 금융정보는 입력하지 마세요.</small>
+ <button class="mc-guest" id="mc-gate-guest" type="button" disabled>기기에서만 사용하기 · 동기화 안 함</button>
+ <small>공용 기기에서는 로그아웃을 해 주세요. 중요한 기록은 JSON으로 별도 백업하세요.</small>
  </div>`;
  document.body.appendChild(gate);
  let inertBefore=new Map(),overflowBefore='',gateOpen=false;
@@ -69,16 +82,16 @@ function boot(){
  $('mc-gate-google').form.addEventListener('submit',()=>{$('mc-gate-google').disabled=true;$('mc-gate-guest').disabled=true;$('mc-gate-status').textContent='Google 로그인으로 이동 중…';});
 
  const err=message=>{$('mc-error').textContent=message;show('mc-error',Boolean(message));};
- const status=(key)=>{$('mc-sync-status').textContent=labels[key]??key;show('mc-conflict',key==='conflict');};
- const exportJSON=()=>{const blob=new Blob([JSON.stringify({format:'moneycal-json-v1',state:app.snapshot()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='pennymap-dev-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);};
+ const status=(key)=>{$('mc-sync-status').textContent=labels[key]??key;$('mc-sync-status').dataset.state=key;show('mc-conflict',key==='conflict');};
+ const exportJSON=()=>{const blob=new Blob([JSON.stringify({format:'moneycal-json-v1',state:app.snapshot()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='pennymap-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);};
  const canRefresh=()=>!document.querySelector('[id$="-modal"]:not(.hidden),#day-drawer:not(.hidden)')&&!fatal;
  const schedule=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!fatal)session?.run();},650);};
  function onCapture(next){try{session.capture(next);schedule();}catch(e){fatal=true;status('기기 저장 오류 · 동기화 중지');err('기기 저장 실패. 현재 화면을 닫기 전에 반드시 JSON 백업을 해 주세요. 동기화를 중지했습니다.');}}
  // A single account workspace per origin/tab set prevents journal races.
  const acquire=key=>new Promise((resolve,reject)=>{
-   if(!navigator.locks){reject(Error('이 브라우저에서는 개발판 계정 잠금을 지원하지 않습니다.'));return;}
+   if(!navigator.locks){reject(Error('이 브라우저에서는 계정 잠금을 지원하지 않습니다.'));return;}
    navigator.locks.request(key,{ifAvailable:true},lock=>{
-     if(!lock){reject(Error('다른 탭에서 같은 테스트 계정이 열려 있습니다.'));return;}
+     if(!lock){reject(Error('다른 탭에서 같은 계정이 열려 있습니다.'));return;}
      return new Promise(release=>resolve(release));
    }).catch(reject);
  });
@@ -96,11 +109,11 @@ function boot(){
      try{await candidate.start(app.initial());}catch(e){app.replace(guestBeforeLogin);throw e;}
      session=candidate;api=fresh;unlock=release;window.__moneycalCloudCapture=onCapture;
      Object.assign(guest,guestBeforeLogin);
-     $('mc-account').textContent='Google 계정 연결 · 개발용';
+     $('mc-account').textContent='Google 계정 연결';
      show('mc-account',true);show('mc-login',false);show('mc-config-open',false);show('mc-now',true);show('mc-logout',true);
      await session.run();
      setGate(false);
-   }catch(e){if(release)release();if(e.status!==401)err('계정 연결을 확인할 수 없어요. 기존 데이터는 유지됩니다.');status('개발판 · 기기에만 저장');if(gateOpen)setGate(true,e.status===401?(authFailed?'로그인을 완료하지 못했어요. 다시 시도해 주세요.':''):'연결을 확인한 뒤 다시 시도해 주세요.');}
+   }catch(e){if(release)release();if(e.status!==401)err('계정 연결을 확인할 수 없어요. 기존 데이터는 유지됩니다.');status('기기에만 저장');if(gateOpen)setGate(true,e.status===401?(authFailed?'로그인을 완료하지 못했어요. 다시 시도해 주세요.':''):'연결을 확인한 뒤 다시 시도해 주세요.');}
    finally{loginBusy=false;}
  }
  const authFailed=new URL(location.href).searchParams.get('auth')==='failed';
@@ -113,7 +126,7 @@ function boot(){
    $('mc-logout').disabled=true;
    try{
      await api.signOut();session.stop();const retained=session.hasUnsynced;if(!retained)journal.remove();delete window.__moneycalCloudCapture;app.replace(guest);if(retained)err('로그아웃 중 새 변경이 발생해 기기에 보존했습니다. 같은 계정으로 다시 로그인하면 이어서 동기화됩니다.');
-     session=null;api=null;unlock?.();unlock=null;show('mc-now',false);show('mc-logout',false);show('mc-config-open',true);show('mc-account',false);status('개발판 · 기기에만 저장');setGate(true,'로그아웃되었습니다.');
+     session=null;api=null;unlock?.();unlock=null;show('mc-now',false);show('mc-logout',false);show('mc-config-open',true);show('mc-account',false);status('기기에만 저장');setGate(true,'로그아웃되었습니다.');
    }catch{err('로그아웃 처리가 완료되지 않았어요. 다시 시도해 주세요.');}
    finally{$('mc-logout').disabled=false;}
  };
@@ -121,9 +134,9 @@ function boot(){
  $('mc-import').onclick=()=>$('mc-file').click();
  $('mc-file').onchange=async e=>{
    const f=e.target.files[0];e.target.value='';if(!f)return;
-   try{if(f.size>2_000_000)throw Error('2MB 이하의 테스트용 JSON만 지원합니다.');
+   try{if(f.size>2_000_000)throw Error('2MB 이하의 JSON만 지원합니다.');
      const incoming=parseBackup(await f.text()),current=app.snapshot(),merged=mergeBackup(current,incoming);
-     if(!confirm('가상 데이터 '+incoming.entries.length+'건을 가져옵니다. 현재 데이터를 먼저 JSON으로 백업했고 실제 금융정보가 없는 파일인지 확인했나요?'))return;
+     if(!confirm('백업 데이터 '+incoming.entries.length+'건을 가져옵니다. 현재 데이터를 먼저 JSON으로 백업했고 본인의 파일인지 확인했나요?'))return;
      if(session){session.capture(merged);app.replace(merged);schedule();}
      else{localStorage.setItem('moneycal-sync-dev-guest-v2',JSON.stringify(merged));app.replace(merged)}
      err('');
