@@ -24,3 +24,8 @@
 - 참고: https://supabase.com/docs/guides/auth/social-sign-in/auth-google · https://supabase.com/docs/guides/auth/sessions/pkce-flow · https://supabase.com/docs/guides/auth/redirect-urls
 
 운영 이전은 하지 않았다. 개별 계정 간 쿠키 갱신 동시성, XSS/CSP, 인증 세션 만료, 백업, 보안 어드바이저 경고, iOS 홈 화면 웹앱 동작과 장기 오프라인 데이터 저장을 실제 테스트해야 한다.
+
+## Cloudflare 개발 배포 진행 기록 (2026-12-23)
+- 사용자가 실제 데이터 없이 초기 빈 템플릿 배포에 사용한 기존 Worker를 `pennymap-sync-dev`로 변경했다. 별도 GitHub 개발 브랜치의 빌드 설정을 적용하도록 안내했다. 기존 main 및 개인 파일은 수정하지 않는다.
+- 배포 URL: https://pennymap-sync-dev.hyobinim18.workers.dev (사용자 대시보드에 표시된 주소). 빌드 성공과 실제 서비스 동작은 확인 대기 중이다.
+- 정적 파일 직접 업로드 메뉴는 서버 OAuth/RPC 라우팅을 배포하지 못하므로, 이 문서 커밋으로 연결된 개발 브랜치의 Cloudflare 자동 빌드를 요청한다. 런타임 변수는 Settings 최상단 Variables and secrets에서 설정한다.
