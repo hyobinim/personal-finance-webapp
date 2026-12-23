@@ -38,7 +38,7 @@ function effectiveCardPayments(today=localToday()) {
   return [...explicit,...automatic];
 }
 function cardCashMarkup(b) {
-  if(!b.managed) return '<p class="text-xs text-[#6E6368]">기존 구매일 집계 방식 · 설정에서 출금 계좌를 연결할 수 있어요.</p>';
+  if(!b.managed) return '<p class="text-xs text-[#6E6368]">구매 즉시 자산 차감 · 설정에서 출금 계좌를 연결할 수 있어요.</p>';
   const status=b.paid?(b.payDate<=localToday()?'수정한 출금 반영':'변경한 날짜에 자동 차감'):b.payDate<=localToday()?'결제일 기준 자동 반영':'결제일에 자동 차감 예정';
   return '<div class="space-y-2 pt-2"><p class="text-xs text-[#6E6368]">'+status+' · '+escapeHtml(getMethodName(b.accountId))+'<br>은행 연동 없이 가계부에서 계산합니다. 실제 날짜나 금액이 다를 때만 수정하세요.</p><details><summary class="text-xs font-semibold cursor-pointer">출금 날짜 · 금액 수정</summary><div class="space-y-2 pt-2"><label class="block text-xs">출금일 (예정 또는 실제) <input class="card-paid-date w-full p-2 rounded-lg border" type="date" value="'+b.payDate+'"></label><label class="block text-xs">출금액 <input class="card-paid-amount w-full p-2 rounded-lg border" type="number" step="1" value="'+b.total+'"></label><button type="button" data-card-bucket="'+escapeHtml(b.key)+'" class="card-confirm w-full rounded-xl p-2 bg-[#5A4F54] text-white text-xs font-bold">변경 저장</button></div></details>'+(b.paid?'<button type="button" class="card-undo text-xs underline" data-card-payment="'+escapeHtml(b.paymentId)+'">자동 계산으로 되돌리기</button>':'')+'</div>';
 }
@@ -66,7 +66,7 @@ function cardUpcomingMarkup() {
 function cardSettingsMarkup(m,i) {
   if(!m.isCreditCard)return '';
   const opts=tempMethods.filter(a=>!a.isCreditCard && a.id!==m.id);
-  return '<label class="block text-xs px-1">출금 계좌 <select class="pm-cash-account w-full rounded-lg border p-2" data-i="'+i+'"><option value="">기존 구매일 집계 유지</option>'+opts.map(a=>'<option value="'+escapeHtml(a.id)+'" '+(m.cashAccount===a.id?'selected':'')+'>'+escapeHtml(a.name)+'</option>').join('')+'</select></label>'+(m.cashAccount?'<label class="block text-xs px-1">출금 기준 적용 시작 월 <select class="pm-cash-from w-full rounded-lg border p-2" data-i="'+i+'">'+state.months.map(ym=>'<option '+(ym===m.cashFrom?'selected':'')+'>'+ym+'</option>').join('')+'</select></label><p class="text-[10px] px-1 text-[#6E6368]">이 달부터 구매 기록과 출금을 분리합니다. 이전 거래는 기존 방식 유지. 결제일에 자동 차감하며, 실제 출금과 다른 경우에만 수정하세요.</p>':'');
+  return '<label class="block text-xs px-1">출금 계좌 <select class="pm-cash-account w-full rounded-lg border p-2" data-i="'+i+'"><option value="">구매 즉시 자산 차감</option>'+opts.map(a=>'<option value="'+escapeHtml(a.id)+'" '+(m.cashAccount===a.id?'selected':'')+'>'+escapeHtml(a.name)+'</option>').join('')+'</select></label><div class="text-xs px-1 space-y-1 text-[#6E6368]"><p><b>구매 즉시 자산 차감</b> · 구매일에 카드 지출을 자산에서 차감합니다.</p><p><b>내 계좌</b> · 결제일에 선택한 내 계좌에서 자동 차감합니다.</p><p><b>다른 계좌</b> · 결제일에 선택한 다른 계좌에서 자동 차감합니다.</p><p>출금 계좌는 실제 카드 대금이 빠져나가는 계좌를 선택하세요. 소비 통계와 예산은 기존 기록 기준을 유지하며, 은행과 직접 연동하지 않습니다.</p></div>'+(m.cashAccount?'<label class="block text-xs px-1">출금 기준 적용 시작 월 <select class="pm-cash-from w-full rounded-lg border p-2" data-i="'+i+'">'+state.months.map(ym=>'<option '+(ym===m.cashFrom?'selected':'')+'>'+ym+'</option>').join('')+'</select></label><p class="text-[10px] px-1 text-[#6E6368]">이 달부터 구매 기록과 출금을 분리합니다. 이전 거래는 기존 방식 유지. 결제일에 자동 차감하며, 실제 출금과 다른 경우에만 수정하세요.</p>':'');
 }
 function bindCardSettings(c) {
   c.querySelectorAll('.pm-cash-account').forEach(x=>x.onchange=()=>{const m=tempMethods[x.dataset.i];m.cashAccount=x.value;m.cashFrom=m.cashFrom||currentMonth;renderTempMethods();});
