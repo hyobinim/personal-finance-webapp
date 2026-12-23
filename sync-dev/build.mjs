@@ -227,6 +227,11 @@ patch('const items = INVEST_TYPES.map(t => ({ key: t.key, color: t.color, amount
 patch('.mc-press:active, #calendar-grid > div[data-date]:active, #calendar-grid button[data-date]:active {', '.mc-press:active {');
 patch("      const mobPanel = document.getElementById('mobile-selected-day-panel');\n      if (mobPanel && !mcReducedMotion()) {\n        mobPanel.classList.remove('mc-panel-up');\n        void mobPanel.offsetWidth;\n        mobPanel.classList.add('mc-panel-up');\n      }", '');
 
+// Use unpadded percentages and center the total budget label in the entire track.
+patch("const fmtPct = (p) => (p < 10 ? '0' + p : String(p)) + '%';", "const fmtPct = (p) => String(p) + '%';");
+patch('<span class="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums" style="color:', '<span id="budget-total-percent" class="absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums" style="color:');
+patch('</head>', '<style id="pennymap-budget-percent">#budget-total-percent{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1;margin:0;padding:0;pointer-events:none;white-space:nowrap}</style></head>');
+
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,'index.html'),html);
 await build({entryPoints:[path.join(here,'cloud-ui.mjs')],bundle:true,minify:true,platform:'browser',format:'iife',outfile:path.join(out,'cloud-ui.bundle.js')});
