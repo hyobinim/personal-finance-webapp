@@ -1,0 +1,26 @@
+# pennymap — Google 계정 기반 동기화 개발판
+
+2026-12-23 · 새 브랜치 `feature/google-oauth-dev` · 가상 데이터 전용. 기존 main·cloud-sync-dev·daycirclet 및 금융 기록은 그대로 유지하였다. 기존 hosted 검증 40개는 이메일 방식의 선행 검증이며 Google 실인증은 아직 아니다.
+
+## 설계
+- daycirclet develop의 server/public-worker.mjs와 sync/public-client.mjs를 읽고 동일한 서버 PKCE, Secure·HttpOnly·SameSite=Lax 쿠키, 계정 연속성 검사를 적용했다. daycirclet의 데이터베이스/키/프로젝트는 사용하지 않는다.
+- 기존 pennymap의 mc_pull_snapshot / mc_apply_batch RPC를 호출한다. 사용자 ID는 실제 Supabase Auth user endpoint에서 얻으며 계정 헤더는 현재 인증 사용자와 일치하는지 검증하는 용도로만 쓰인다. 개발 Supabase ref를 고정했다. Secret/service-role 키는 사용하지 않는다.
+- OAuth 로그인/콜백/갱신/로그아웃은 Worker에서 처리하고 서비스 키·Google secret·인증 토큰을 브라우저 JavaScript에 전달하지 않는다. 쓰기에는 동일 origin 검사를 적용한다.
+- 기존 금융 계산, 원본 저장 키, UI, 애니메이션 및 동기화 프로토콜 유지. 서버에 기존 기록이 있을 때 먼저 읽고, 빈 계정에는 초기 빈 설정만 생성한다. 게스트 거래는 자동 이전되지 않는다. JSON 백업·충돌·오프라인 pending 처리 유지. 디바이스의 localStorage는 암호화 저장소가 아니며 실제 데이터 사용 전 별도 검토 필요.
+- 웹앱 제목, favicon, apple-touch-icon, manifest에 선택한 민트 지도·샴페인 골드 동전 아이콘 적용. 새로운 개발 도메인에서만 배포한다. 오프라인 새로 열기 시 온라인 재인증 필요; 로그인한 열린 탭의 오프라인 변경은 저장 후 재연결 때 처리된다.
+
+## 실제 Google 로그인 준비 (아직 미설정)
+- Cloudflare Workers & Pages에서 별도 Worker를 만들고 이 저장소의 `feature/google-oauth-dev` 브랜치를 선택한다. 운영 Worker의 설정은 변경하지 않는다.
+- Root directory: `sync-dev`, Build command: `npm ci && npm run build`, Deploy command: `npx wrangler deploy --config wrangler.google-dev.toml`. Worker 이름은 pennymap-sync-dev. 실제 발급된 HTTPS 주소를 확인한다.
+- Cloudflare 개발 Worker 변수 `SUPABASE_PUBLISHABLE_KEY`에는 MoneyCal-sync-dev의 publishable key만 사용한다. Google Client Secret은 Google Cloud에서 생성 후 Supabase의 Google Provider에 직접 보관한다. GitHub/채팅에는 넣지 않는다.
+- Google Cloud에서 새 OAuth 웹 애플리케이션 client와 pennymap 이름/아이콘, 테스트 audience를 설정한다. Google에 등록할 redirect URI: `https://okcmjirxahzoedkkmgzc.supabase.co/auth/v1/callback`. 필요한 Google scope는 openid, email, profile뿐이다. Google Calendar/Drive 권한은 요청하지 않는다.
+- 해당 Supabase 프로젝트 Authentication > Providers에서 Google을 설정한다. URL Configuration에는 실제 개발 Worker URL 및 정확한 `https://<실제-dev-host>/api/auth/callback`을 허용한다. 운영 주소나 daycirclet 주소를 수정하지 않는다.
+- 두 Google 테스트 계정 및 아이폰/아이패드/PC에서 확인: 동일 계정 새로 열기, 다른 계정 접근 거부, 두 기기 내역 변경, 충돌, 오프라인 복귀, 로그아웃·계정 변경, 백업 복원, 홈 화면 아이콘. 실제 개인 데이터 가져오기 전 기존 백업 및 정책/보안 검토 필요. 외부 공개 Google OAuth는 consent/branding 설정·검증 여부 확인 후 별도 결정.
+
+## 검증
+- 기존 Node/PGlite 24개 + Google Worker 및 클라이언트 모의 검사 6개 = 30개 통과. 검증 내용: OAuth PKCE URL, 원본 복귀, 쿠키 속성, 익명/non-Google 계정 차단, 계정 불일치 차단, 동일 origin 검사, batch 형식, 사용자 JWT로 RPC 전달.
+- 390px Chromium, 두 독립 synthetic API 세션: 가상 JSON 가져오기, 동일 계정 거래 조회, 오프라인 실제 거래 입력 및 복귀, 달력/내역/통계, 기존 원본 저장소 sentinel 유지, 브라우저 타이틀/아이콘 링크 확인. 실제 Google, Cloudflare dev 배포 및 실기기는 아직 검증하지 않았다.
+- 빌드: `cd sync-dev && npm ci && npm test && npm run build`. 모의 브라우저: `node google-browser-smoke.mjs` (Playwright Chromium 설치 필요; CHROMIUM_PATH로 지정 가능).
+- 참고: https://supabase.com/docs/guides/auth/social-sign-in/auth-google · https://supabase.com/docs/guides/auth/sessions/pkce-flow · https://supabase.com/docs/guides/auth/redirect-urls
+
+운영 이전은 하지 않았다. 개별 계정 간 쿠키 갱신 동시성, XSS/CSP, 인증 세션 만료, 백업, 보안 어드바이저 경고, iOS 홈 화면 웹앱 동작과 장기 오프라인 데이터 저장을 실제 테스트해야 한다.
