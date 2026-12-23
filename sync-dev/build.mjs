@@ -176,6 +176,57 @@ patch("      document.getElementById('btn-cancel-edit').addEventListener('click'
 patch('        if (!id) {\n          if(document.getElementById(\'entry-form\')','        if (id && directEditor && saved === false) return;\n        if (!id || directEditor) {\n          if(document.getElementById(\'entry-form\')');
 patch('</head>', '<style id="pennymap-calendar-add-ux">.day-cell,.day-date-trigger,.calendar-blank-add{touch-action:manipulation}.calendar-blank-add:hover{opacity:.8}</style></head>');
 
+// Horizontal touch gestures use the same navigation and slide motion as the arrow buttons.
+patch('</head>',`<style id="pennymap-calendar-swipe">
+#calendar-grid, #calendar-grid .day-cell, #calendar-grid .day-date-trigger,
+#calendar-grid .calendar-entry-edit, #calendar-grid .calendar-blank-add {
+  touch-action: pan-y pinch-zoom;
+}
+</style></head>`);
+patch("      document.getElementById('calendar-bottom-add').addEventListener('click',()=>openDrawer(selectedLedgerDate()));", `      document.getElementById('calendar-bottom-add').addEventListener('click',()=>openDrawer(selectedLedgerDate()));
+      const swipeGrid = document.getElementById('calendar-grid');
+      let calendarTouch = null;
+      swipeGrid.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) { calendarTouch = null; return; }
+        const t = e.touches[0];
+        calendarTouch = {id:t.identifier, x:t.clientX, y:t.clientY, vertical:false};
+      }, {passive:true});
+      swipeGrid.addEventListener('touchmove', e => {
+        if (e.touches.length !== 1) { calendarTouch = null; return; }
+        if (!calendarTouch) return;
+        const t = e.touches[0];
+        if (t.identifier !== calendarTouch.id) { calendarTouch = null; return; }
+        const dx = Math.abs(t.clientX-calendarTouch.x), dy = Math.abs(t.clientY-calendarTouch.y);
+        if (dy > 12 && dy > dx) calendarTouch.vertical = true;
+      }, {passive:true});
+      swipeGrid.addEventListener('touchcancel', () => { calendarTouch = null; }, {passive:true});
+      swipeGrid.addEventListener('touchend', e => {
+        const start = calendarTouch;
+        calendarTouch = null;
+        if (!start || start.vertical || e.touches.length) return;
+        const t = Array.from(e.changedTouches).find(t => t.identifier === start.id);
+        if (!t) return;
+        const dx = t.clientX-start.x, dy = t.clientY-start.y;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)*1.5) return;
+        // Prevent a swipe from becoming a date tap or opening a transaction.
+        if (e.cancelable) e.preventDefault();
+        calendarArmedDate = null;
+        const button = document.getElementById(dx < 0 ? 'btn-next-month' : 'btn-prev-month');
+        if (!button.disabled) button.click();
+      }, {passive:false});`);
+
+// Rank the visual lists and doughnut segments from highest share to lowest.
+// Use raw ratios rather than rounded or visually capped percentages.
+patch('      const rowsHtml = activeItems.map(item => {', `      activeItems.sort((a,b) => (spendByCat[b.key] || 0)/b.limit - (spendByCat[a.key] || 0)/a.limit);
+      const rowsHtml = activeItems.map(item => {`);
+patch('const items = INVEST_TYPES.map(t => ({ key: t.key, color: t.color, amount: Number(invBy[t.key]) || 0 }));',
+      'const items = INVEST_TYPES.map(t => ({ key: t.key, color: t.color, amount: Number(invBy[t.key]) || 0 })).sort((a,b)=>Math.max(0,b.amount)-Math.max(0,a.amount));');
+// Spending analytics already sorts its shared chart/list items by amount, descending.
+
+// Selecting a day should be still: no scale press or mobile detail-panel bounce.
+patch('.mc-press:active, #calendar-grid > div[data-date]:active, #calendar-grid button[data-date]:active {', '.mc-press:active {');
+patch("      const mobPanel = document.getElementById('mobile-selected-day-panel');\n      if (mobPanel && !mcReducedMotion()) {\n        mobPanel.classList.remove('mc-panel-up');\n        void mobPanel.offsetWidth;\n        mobPanel.classList.add('mc-panel-up');\n      }", '');
+
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,'index.html'),html);
 await build({entryPoints:[path.join(here,'cloud-ui.mjs')],bundle:true,minify:true,platform:'browser',format:'iife',outfile:path.join(out,'cloud-ui.bundle.js')});
