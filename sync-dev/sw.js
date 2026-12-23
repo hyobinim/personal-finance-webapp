@@ -1,5 +1,5 @@
 // Offline shell only; no Supabase API/auth or personal data responses are cached.
-const cacheName='pennymap-google-dev-shell-v10';
+const cacheName='pennymap-google-dev-shell-v11';
 const files=['./index.html','./cloud-ui.bundle.js','./pennymap-icon.png','./manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pennymap-google-dev-shell-')&&k!==cacheName).map(k=>caches.delete(k))))));
