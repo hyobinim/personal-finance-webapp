@@ -6,7 +6,7 @@ Excel MVP에서 시작해 매일 실제 사용하는 개인 맞춤형 금융관�
 
 **[최종 제품 소개 사이트 · 공개 체험](https://flow-mauve-finance.actualstone33.chatgpt.site)** · [실제 웹앱 데모](https://flow-mauve-finance.actualstone33.chatgpt.site/demo/index.html) · [Notion 포트폴리오](https://app.notion.com/p/43d6a51db6198150a6cacda2e9ec6036)
 
-**2026.12.23 기준** · 공개 사이트 최신 반영: 브랜드 심벌, 실제 웹앱 직접 조작, 선택 시연, 단계별 설정 가이드, CSV 미리보기 복귀, 모바일 시연 영역 높이 보완, 향후 개선 계획. 기존 개인용 HTML과 운영 배포는 변경하지 않았습니다.
+**2026.12.23 기준** · 공개 사이트 최신 반영: 브랜드 심벌, 실제 웹앱 직접 조작, 선택 시연, 단계별 설정 가이드, CSV 미리보기 복귀, 모바일 시연 영역 높이 보완, 향후 개선 계획. 기존 독립 실행 HTML은 유지하고, 계정 연동 개인 실사용 앱은 아래 별도 주소로 제공합니다.
 
 ## 제품에서 해결한 실제 불편
 
@@ -67,16 +67,21 @@ Excel 4개월 → 13개월 → 모바일 반응형 웹앱 → 계좌·반복·�
 - 390px·1200px Chromium에서 네트워크 차단 상태의 독립 HTML 동작을 확인한 기존 검증 기록이 있음.
 - 소개 사이트는 스크롤 연동·재생 중단·사용자 제어를 중심으로 개선. 시연 프레임 높이를 명시하고 앱 스크롤 영역과 탭바를 분리했으며, 데스크톱 브라우저에서 높이와 스크롤을 확인. iPad 실기기 재확인은 필요.
 
-## 클라우드 동기화 — 별도 개발 단계
+## 클라우드 동기화 — 개인 실사용 전환 (2026.12.23)
 
-기존 로컬 저장 운영본과 분리해 Supabase 이메일 인증, 사용자별 RLS, 거래 버전 관리, 중복·충돌 방지, 오프라인 재시도, JSON 가져오기 기능을 개발하고 실제 서버 인증·API 검사 40건을 통과한 기록이 있습니다. 기존 실사용 데이터는 이전하지 않았고 별도 개발 서버의 테스트 계정·가상 기록을 정리했습니다. 실제 기기 검증과 테스트판 배포, 운영 전환은 아직 별도 단계입니다.
+**[pennymap 개인 실사용 웹앱](https://pennymap-sync-dev.hyobinim18.workers.dev/)** — Google 계정 로그인, 기기 간 자동 동기화, 로그아웃, JSON 백업 및 가져오기.
 
-- [동기화 개발 브랜치](https://github.com/hyobinim/personal-finance-webapp/tree/feature/cloud-sync-dev) · [개발 설계와 QA](https://github.com/hyobinim/personal-finance-webapp/blob/feature/cloud-sync-dev/sync-dev/README.md)
+- 기존 로컬 저장본과 분리하여 Supabase 이메일 인증 및 RLS, 거래 버전·충돌·중복 제어, 오프라인 재시도를 개발하고 실제 서버 인증·API 검사 40건을 통과한 기록이 있습니다.
+- Google 로그인 개발판을 Cloudflare에 배포한 뒤 사용자가 iPhone과 iPad에서 동일 계정의 동기화를 직접 확인했습니다. 기존 주소·인증·저장 키를 그대로 유지하면서 개인 실사용 화면으로 전환했습니다. 기존 실제 데이터는 가져오거나 삭제하지 않았습니다.
+- 승인된 UX: 상단 계정 카드 대신 하단 텍스트형 동기화 상태와 동기화·로그아웃·JSON 버튼, 모바일 44px 터치 영역. 기존 가계부 UI·계산·애니메이션 코드는 변경하지 않았습니다.
+- 최신 회귀 검사: 자동 검사 30개, 390px/1280px Chromium 및 모의 인증 세션 2개를 사용한 동기화·오프라인 재시도·로그아웃/재로그인·원본 저장소 보호 검증 통과. 실제 배포 주소의 초기 화면과 기기 전용 모드 하단도 확인했습니다. 실제 Google 재로그인은 사용자가 확인할 항목입니다.
+- 사용자별 접근 제한 및 비로그인 직접 접근 제한을 서버 권한 메타데이터에서 재확인했습니다. 개인 실사용 전환이며 불특정 다수 공개 서비스의 보안 인증을 뜻하지 않습니다. 최초 인증 및 오프라인 새 세션 시작에는 네트워크가 필요할 수 있고, 기기 저장소는 별도 암호화하지 않습니다.
+- [초기 동기화 설계와 QA](https://github.com/hyobinim/personal-finance-webapp/blob/feature/cloud-sync-dev/sync-dev/README.md) · [현재 배포 브랜치](https://github.com/hyobinim/personal-finance-webapp/tree/feature/google-oauth-dev) · [실사용 UX 변경](https://github.com/hyobinim/personal-finance-webapp/commit/c15052942ad4ceedc46487fcd2715f56a72099a4) · [회귀 검사](https://github.com/hyobinim/personal-finance-webapp/commit/0e953ebc97c2890889454aa132856afbc7507094)
 
 ## 향후 개선 계획
 
 - 여러 팔레트의 즉각 적용 및 테마 저장
-- 개발용 동기화의 실제 기기 검증, Google 계정 로그인 검토
+- 장기 오프라인·다양한 기기 및 외부 사용자 공개 전 추가 보안·인증 검증
 - 백업·복구 및 중복 확인 개선
 - 월별 소비·자산 변화 비교와 결제 예정일 분석
 
@@ -86,6 +91,6 @@ Excel 4개월 → 13개월 → 모바일 반응형 웹앱 → 계좌·반복·�
 
 개인 프로젝트: 문제 정의, 사용 맥락·데이터 기준 설계, UX 대안 평가, 실사용 피드백 및 검증. Gemini/ChatGPT 등 AI의 코드 구현·수정·QA 지원을 활용했습니다.
 
-HTML · CSS/Tailwind · Vanilla JavaScript · Chart.js · localStorage · CSV · Excel / 개발 브랜치: Supabase Auth·PostgreSQL·RLS
+HTML · CSS/Tailwind · Vanilla JavaScript · Chart.js · localStorage · CSV · Excel / 계정 연동판: Supabase Auth·PostgreSQL·RLS·Google OAuth·Cloudflare Workers
 
 예시 데이터는 전부 가상입니다. 실제 금융정보는 공개하지 않으며 카드 결제일은 사용자 설정 기반 시뮬레이션으로 실제 금융사와 연동되지 않습니다. 외부 사용자 성과 및 모든 기기·경계 조건의 검증을 주장하지 않습니다.
