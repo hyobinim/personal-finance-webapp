@@ -4,9 +4,9 @@
 
 Excel MVP에서 시작해 매일 실제 사용하는 개인 맞춤형 금융관리 웹앱으로 발전시킨 AI 협업 프로젝트입니다. 작은 돈(penny)의 기록을 모아 나만의 금융 지도(map)를 만듭니다.
 
-**[최종 제품 소개 사이트 · 공개 체험](https://flow-mauve-finance.actualstone33.chatgpt.site)** · [실제 웹앱 데모](https://flow-mauve-finance.actualstone33.chatgpt.site/demo/index.html) · [Notion 포트폴리오](https://app.notion.com/p/43d6a51db6198150a6cacda2e9ec6036)
+**[최신 제품 소개 사이트 · 공개 체험](https://flow-mauve-finance.actualstone33.chatgpt.site)** · [가상 데이터 체험 · 로그인 불필요](https://flow-mauve-finance.actualstone33.chatgpt.site/demo/) · [빈 템플릿 실행 · 로그인 불필요](https://flow-mauve-finance.actualstone33.chatgpt.site/template/) · [Notion 포트폴리오](https://app.notion.com/p/43d6a51db6198150a6cacda2e9ec6036)
 
-**2026.12.23 기준** · 공개 사이트 최신 반영: 브랜드 심벌, 실제 웹앱 직접 조작, 선택 시연, 단계별 설정 가이드, CSV 미리보기 복귀, 모바일 시연 영역 높이 보완, 향후 개선 계획. 기존 독립 실행 HTML은 유지하고, 계정 연동 개인 실사용 앱은 아래 별도 주소로 제공합니다.
+**2026.12.23 기준 · 공개 사이트 v16** · Google 로그인 및 기기 간 동기화 실사용 소개, 로그인 없는 빈 템플릿 실행 경로 추가. 기존 반영: 브랜드 심벌, 실제 웹앱 직접 조작, 선택 시연, 단계별 설정 가이드, CSV 미리보기 복귀, 모바일 시연 영역 높이 보완, 향후 개선 계획. 기존 독립 실행 HTML은 유지하고, 계정 연동 개인 실사용 앱은 아래 별도 주소로 제공합니다.
 
 ## 제품에서 해결한 실제 불편
 
@@ -23,8 +23,9 @@ Excel MVP에서 시작해 매일 실제 사용하는 개인 맞춤형 금융관�
 
 ## 실행 및 공개 자료
 
-- **[가상데이터 실행본](index.html)** — 가상 거래 32건, 결제수단 4종, 투자 5종, 예산 6개
-- **[빈 템플릿](blank.html)** — 개인 거래 없는 시작본
+- **[가상 데이터 체험판](https://flow-mauve-finance.actualstone33.chatgpt.site/demo/)** — 로그인 없이 바로 실행. 가상 거래 32건, 결제수단 4종, 투자 5종, 예산 6개. [독립 HTML 소스](index.html)
+- **[빈 템플릿 실행](https://flow-mauve-finance.actualstone33.chatgpt.site/template/)** — 로그인 없이 시작. 신규 브라우저에서는 자산 0원, 거래 없음. [독립 HTML 소스](blank.html)
+- **[정식 개인 실사용 앱](https://pennymap-sync-dev.hyobinim18.workers.dev/)** — Google 로그인으로 기기 간 자동 동기화. 공개 체험판과 별도 저장이며 실제 금융정보는 공개되지 않는다.
 - **[변경 이력](CHANGELOG.md)** · **[제품 소개 사이트 개발 기록](docs/FLOW_WEBSITE.md)** · **[브랜드 결정 기록](docs/PENNYMAP_BRAND.md)**
 - 독립 HTML은 Tailwind CSS·Chart.js를 내장합니다. 파일 미리보기가 JavaScript를 제한할 경우 다운로드 후 Safari/Chrome에서 엽니다. 예시 파일과 빈 템플릿은 별도 저장 키를 사용합니다.
 
