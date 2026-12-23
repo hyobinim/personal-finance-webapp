@@ -1,4 +1,13 @@
-# MoneyCal 업데이트 기록 · 2026-12-23
+# pennymap 업데이트 기록 · 2026-12-23
+ 
+## 최신 포트폴리오·브랜드 반영
+
+- 소개 사이트 최종 버전 13: 실제 웹앱 조작 중심의 설명, 복잡한 설정은 단계별 가이드, CSV 복귀/재시연, iframe 흰 여백 대응, 향후 개선 계획. 원본 디자인과 모션 유지.
+- 사용자 제작 민트 글래스 지도 + 샴페인 골드 동전 아이콘 채택. 사이트 헤더·푸터·탭 아이콘 및 Notion/GitHub 브랜드 연결.
+- [최종 공개 소개 사이트](https://flow-mauve-finance.actualstone33.chatgpt.site) · [사이트 개발 기록](docs/FLOW_WEBSITE.md) · [브랜드 결정](docs/PENNYMAP_BRAND.md).
+- 기존 `blank.html`, `index.html` 및 동기화 개발 브랜치는 변경하지 않는다. 실제 서버 인증·API 테스트 40건을 통과한 동기화 개발판 기록은 [별도 브랜치](https://github.com/hyobinim/personal-finance-webapp/tree/feature/cloud-sync-dev)에 보존한다. 운영 배포 및 기존 데이터 이관 전 단계다.
+
+## 기존 개발 기록
 
 기존 19개 주요 개발 세션 이후의 실사용 피드백을 시간순으로 보존한다. 아래 내용은 사용자 제공 개발 이력 및 최신 공개용 HTML 두 파일에 근거한다.
 
