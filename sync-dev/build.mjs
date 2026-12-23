@@ -106,6 +106,7 @@ patch('</head>',`<style id="pennymap-entry-ux">
 #calendar-grid .day-cell[aria-current="date"] {
   outline: 1px solid #a7a5a8;
   outline-offset: -1px;
+  box-shadow: none; /* keep today thin when it is also selected */
 }
 </style></head>`);
 patch('      const cells = [];\n      for (let i = 0; i < startWd;', '      const cells = [];\n      const today = new Date(), todayKey = getCurrentYearMonth() + "-" + String(today.getDate()).padStart(2,"0");\n      for (let i = 0; i < startWd;');
