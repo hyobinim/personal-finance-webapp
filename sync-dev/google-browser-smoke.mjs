@@ -109,7 +109,7 @@ try{
  await p1.locator('.bottom-tab-btn[data-tab="ledger"]').click();
  await p1.click('#btn-mobile-add-entry');
  await p1.fill('#entry-memo','오프라인 가상 거래');await p1.fill('#entry-amount','1500');
- await p1.click('#btn-submit-entry');await p1.click('#btn-close-drawer');
+ await p1.click('#btn-submit-entry');await p1.locator('#day-drawer').waitFor({state:'hidden'});
  await p1.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent.includes('연결/인증 확인'),{},{timeout:15000});
  assert.equal(raw.pull().filter(r=>r.key.startsWith('entry:')).length,1);
  down=false;await p1.evaluate(()=>window.dispatchEvent(new Event('online')));
