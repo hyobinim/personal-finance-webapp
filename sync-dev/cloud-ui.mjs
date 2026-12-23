@@ -86,7 +86,7 @@ function boot(){
  const exportJSON=()=>{const blob=new Blob([JSON.stringify({format:'moneycal-json-v1',state:app.snapshot()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='pennymap-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);};
  const canRefresh=()=>!document.querySelector('[id$="-modal"]:not(.hidden),#day-drawer:not(.hidden)')&&!fatal;
  const schedule=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!fatal)session?.run();},650);};
- function onCapture(next){try{session.capture(next);schedule();}catch(e){fatal=true;status('기기 저장 오류 · 동기화 중지');err('기기 저장 실패. 현재 화면을 닫기 전에 반드시 JSON 백업을 해 주세요. 동기화를 중지했습니다.');}}
+ function onCapture(next){try{session.capture(next);schedule();return true;}catch(e){fatal=true;status('기기 저장 오류 · 동기화 중지');err('기기 저장 실패. 현재 화면을 닫기 전에 반드시 JSON 백업을 해 주세요. 동기화를 중지했습니다.');return false;}}
  // A single account workspace per origin/tab set prevents journal races.
  const acquire=key=>new Promise((resolve,reject)=>{
    if(!navigator.locks){reject(Error('이 브라우저에서는 계정 잠금을 지원하지 않습니다.'));return;}
