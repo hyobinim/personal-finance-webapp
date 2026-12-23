@@ -39,6 +39,11 @@ try{
    await page.evaluate(()=>localStorage.setItem('expense_asset_calendar_mauve_blank_flow_v1','ORIGINAL-MUST-REMAIN'));
    if(!loggedIn){await page.locator('#mc-gate-google').waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#mc-gate-google').disabled);assert.ok(await page.locator('#mc-login-gate').isVisible());await page.locator('#mc-gate-google').click();}
    await page.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료',{},{timeout:20000});
+   assert.equal(await page.locator('footer #mc-cloud-ui').count(),1);
+   assert.equal(await page.locator('#mc-cloud-ui .mc-sync').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+   assert.equal(await page.locator('#mc-cloud-ui .mc-sync').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
+   for(const id of ['mc-now','mc-logout','mc-export','mc-import']){assert.ok(await page.locator('footer #'+id).isVisible());assert.ok(await page.locator('#'+id).evaluate(e=>e.getBoundingClientRect().height>=44));}
+   assert.equal(await page.locator('#mc-cloud-ui').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
    assert.equal(await page.title(),'pennymap');
    assert.equal(await page.locator('link[rel=apple-touch-icon]').getAttribute('href'),'./pennymap-icon.png');
    assert.deepEqual(errors,[]);return page;
@@ -52,6 +57,10 @@ try{
  await p1.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료'&&window.__moneycalApp.snapshot().entries.length===1);
  assert.equal(raw.pull().find(r=>r.key==='entry:e_qa-1').value.amount,1500);
  const p2=await setup(false);
+ await p2.setViewportSize({width:1280,height:900});
+ assert.equal(await p2.locator('footer #mc-cloud-ui').count(),1);
+ assert.equal(await p2.locator('#mc-cloud-ui').evaluate(e=>e.scrollWidth<=e.clientWidth),true);
+ await p2.setViewportSize({width:390,height:844});
  assert.equal(await p2.evaluate(()=>window.__moneycalApp.snapshot().entries[0].amount),1500);
  // Existing tabs and chart still render on mobile.
  await p2.locator('.bottom-tab-btn[data-tab="ledger"]').click();
@@ -75,5 +84,5 @@ try{
  await p2.evaluate(()=>window.dispatchEvent(new Event('focus')));await p2.waitForFunction(()=>window.__moneycalApp.snapshot().entries.length===2);
  assert.equal(await p1.evaluate(()=>localStorage.getItem('expense_asset_calendar_mauve_blank_flow_v1')),'ORIGINAL-MUST-REMAIN');
  await p2.locator('#mc-logout').click();await p2.locator('#mc-login-gate').waitFor({state:'visible'});assert.ok(await p2.locator('#mc-gate-google').isEnabled());await p2.locator('#mc-gate-google').click();await p2.waitForFunction(()=>document.querySelector('#mc-sync-status').textContent==='동기화 완료'&&window.__moneycalApp.snapshot().entries.length===2);await p1.screenshot({path:'/tmp/moneycal-sync-mobile.png',fullPage:false});
- console.log('PASS: welcome/login gate, simulated Google login/logout/relogin, automatic cross-device refresh and offline retry, JSON import, calendar/list/statistics, original storage sentinel.');
+ console.log('PASS: mobile branded shell, two synthetic cookie session contexts, JSON import, cross-device pull, offline retry, calendar/list/statistics tabs, actual offline entry form and original storage sentinel.');
 }finally{for(const c of contexts)await c.close();await browser.close();server.close();}
