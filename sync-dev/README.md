@@ -49,3 +49,28 @@ Official references:
 - Wire the adapter to a COPY of MoneyCal demo UI, integrate outbox save/retry/foreground sync, conflict dialog, initial setup, import/export/rollback and app shell service worker; test actual UI and all existing animation, totals, calendar, list, statistics, repeating/instalment behavior.
 - Separate Cloudflare dev preview (not the production deploy). Compare Chrome/Safari/iOS Home Screen use, offline/reconnect, other-account access denial, backup restore. No real credentials or data in public files.
 - Only after user approval and full verification decide whether to migrate original local data or merge/deploy. Update Notion portfolio with observed evidence; do not claim the cloud implementation is complete now.
+
+## Checkpoint 2 · 2026-12-23 — separate web app integration
+This section supersedes the initial prototype status above. **Still synthetic-only, not deployed.**
+- User created a new Free project called MoneyCal-sync-dev. The dashboard showed Healthy. The user reported SQL Editor returned Success. No rows returned after executing the migration. Hosted object metadata, actual Supabase email login, Data API authorization and RLS with two real sessions remain unverified. The Supabase connector was connected, but its database tools were unavailable in the current session. No hosted financial records were read or written by the assistant.
+- The actual public blank template was verified against GitHub blob 678713cc451b804895f02cdfa0ae1faa47c2919a. The build transforms only a copy into `sync-dev/dist`. It does not overwrite the existing main app, original HTML, personal browser storage, demo or landing page.
+- `session.mjs`: persists an account-and-project-scoped development journal, retains exact pending batch before transmission, predicts acknowledged versions, pulls when locality is clean and never silently overwrites concurrent edits. Debounced save, manual retry, foreground/reconnect and 15-second visible-page polling are wired. Conflicts stop sync; backup and explicit remote selection are supported. Multi-tab journal races are blocked with Web Locks. No cloud guest data transfer is automatic.
+- `cloud-ui.mjs` / `build.mjs`: existing dashboard/calendar/list/stats/animation code kept intact; added a slim mauve sync panel, email/password tester login, sync status, backup/import, explicit logout, UUID new transaction/group/payment IDs. Supabase SDK is bundled locally with a pinned package lock; credentials are not committed. Only the latest public blank source is used.
+- `backup.mjs`: state or explicit backup format, validation before rendering, same ID deduplication, conflict rejection. Non-empty imports with different settings are blocked instead of overwritten. No real personal backup was inspected.
+- `sw.js`: caches static development shell only; never caches API/auth responses. For this safety-first beta, tokens are in memory and page reopening requires an online login. Changes captured while an authenticated page is offline are journaled. Offline restart of authenticated access, browser eviction, multi-device real-network and iOS Home Screen tests remain pending. Development journal uses synchronous account-scoped localStorage instead of the first IndexedDB prototype to close the immediate tab-close gap; it is not encrypted at rest and is not for real data. Production-grade persistence and migration must be reviewed.
+- Local `npm test` results: **24 passed / 0 failed**, including actual PostgreSQL (PGlite/WASM) executing the migration with a synthetic auth schema; anonymous RPC denial, authenticated RLS isolation, direct writes denied, exact request replay, same-ID different request rejection, stale edit blocked, atomic conflict, deleted record resurrection blocked. This is actual database-engine testing, not hosted Supabase Auth/PostgREST verification.
+- Initial UI run exposed a timing issue: deferred bundle executed while DOM was interactive, before the original MoneyCal DOMContentLoaded callback created its bridge. Fixed the initialization hook to wait for the bridge's original callback. Browser QA is recorded separately; no claim of production compatibility.
+- `verify.dev.sql`: read-only hosted metadata check to run on the designated dev project when access is available. Next: verify the metadata, then two distinct synthetic hosted accounts with real email auth sessions, denial/ownership tests, two devices, actual offline reconnection, security review, separate Cloudflare preview. Retain original live app until user approves release.
+
+### Reproduce (development only)
+From this branch root:
+```sh
+cd sync-dev
+npm ci
+npm test
+npm run build
+```
+Serve only `sync-dev/dist` from a separate origin; no production deployment is configured. The base blank app is usable without signing in for a portfolio preview; the existing separate public demo is unchanged. Supply the development project's HTTPS URL and publishable key, never secret/service role keys or database password. Test accounts only. Browser smoke uses intercepted fake responses (`npx playwright install chromium` then `node browser-smoke.mjs`, or set CHROMIUM_PATH).
+
+### Chromium mobile browser verification
+PASS (390 × 844 viewport, two separate browser contexts with intercepted synthetic authentication and RPC responses): logged-in sync panel, JSON import, second context retrieves the same transaction, ledger calendar/list and stats tabs render, real entry-form input while server requests fail, retry on network restoration, second context retrieves both transactions. Original localStorage sentinel was unchanged. No actual iPhone/iPad/Supabase Auth session was tested. No live deployment was performed.
