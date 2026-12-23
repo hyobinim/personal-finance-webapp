@@ -21,6 +21,28 @@ try{
   const insets=await p.locator('#asset-flow-table').evaluate(table=>Array.from(table.rows).map(row=>[parseFloat(getComputedStyle(row.cells[0]).paddingLeft),parseFloat(getComputedStyle(row.cells[row.cells.length-1]).paddingRight)]));
   assert.ok(insets.length>1&&insets.every(([left,right])=>left>=8&&left===right&&left===insets[0][0]));
 
+  const regular=await p.evaluate(()=>window.__moneycalApp.snapshot());
+  await p.waitForTimeout(800);
+  const normalFont=await p.locator('#mc-kpi-income').evaluate(el=>getComputedStyle(el).fontSize);
+  await p.evaluate(()=>{
+    const s=window.__moneycalApp.snapshot(), date=document.querySelector('.day-cell[aria-current="date"]').dataset.date, method=s.paymentMethods[0].id;
+    s.paymentMethods[0].init=900000000;
+    s.entries=[
+      {id:'large-income',date,memo:'가상 입금',category:'수입',method,amount:1234567890,incomeType:'월급'},
+      {id:'large-spend',date,memo:'가상 지출',category:'음식',method,amount:876543210},
+      {id:'large-invest',date,memo:'가상 투자',category:'투자',method,amount:123456789,investType:'MMF'}
+    ];
+    s.budgets={음식:999999999};window.__moneycalApp.replace(s);
+  });
+  await p.waitForTimeout(900);
+  assert.equal(await p.locator('#mc-kpi-income').textContent(),'+1,234,567,890원');
+  const fit=await p.locator('#mc-kpi-income,#mc-kpi-spend,#mc-kpi-invest,#mc-kpi-total').evaluateAll(es=>es.map(e=>({width:e.clientWidth,scroll:e.scrollWidth,size:parseFloat(getComputedStyle(e).fontSize)})));
+  assert.ok(fit.every(x=>x.scroll<=x.width+1&&x.size>=10),JSON.stringify(fit));
+  assert.ok(await p.locator('#asset-flow-table').evaluate(e=>e.scrollWidth<=e.parentElement.clientWidth+1),'large amount table overflows');
+  await p.evaluate(s=>window.__moneycalApp.replace(s),regular);
+  await p.waitForTimeout(300);
+  assert.equal(await p.locator('#mc-kpi-income').evaluate(el=>getComputedStyle(el).fontSize),normalFont);
+  console.log('PASS',name,'large amounts fit and retain full digits; normal font restored');
   await p.locator('.bottom-tab-btn[data-tab="ledger"]').click();
   const date=await p.evaluate(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')});
   const today=p.locator('.day-cell[aria-current="date"]');
