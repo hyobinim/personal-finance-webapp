@@ -1,6 +1,7 @@
 name = "pennymap-sync-dev"
 main = "google-worker.mjs"
 compatibility_date = "2026-12-23"
+keep_vars = true
 [assets]
 directory = "./dist"
 binding = "ASSETS"
