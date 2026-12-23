@@ -286,6 +286,32 @@ patch("      const swipeGrid = document.getElementById('calendar-grid');", `    
       const swipeGrid = document.getElementById('calendar-grid');`);
 patch("    function setActiveTab(tab) {\n      calendarArmedDate = null;", "    function setActiveTab(tab) {\n      calendarArmedDate = null; scheduleMoneyFit();");
 
+// New-account initialization only. Keep the legacy fallback and explicit reset logic unchanged.
+patch('    function getCurrentYearMonth() {', `    const NEW_USER_INVEST_TYPES = [
+      {key:'국내주식',color:'#9E7B98'},
+      {key:'해외주식',color:'#694969'},
+      {key:'ETF·펀드',color:'#BCA6C4'},
+      {key:'채권',color:'#BBA78E'},
+      {key:'CMA·MMF',color:'#9B829F'},
+      {key:'가상자산',color:'#DFB7A7'},
+      {key:'기타 투자',color:'#C7A0AF'}
+    ];
+    function getNewUserDefaultState() {
+      const s = flowApplyPalette(getDefaultState());
+      s.investTypes = NEW_USER_INVEST_TYPES.map(t=>({...t}));
+      s.settings.investInitByType = Object.fromEntries(s.investTypes.map(t=>[t.key,0]));
+      return s;
+    }
+    function getCurrentYearMonth() {`);
+patch('if (!raw) return getDefaultState();','if (!raw) return getNewUserDefaultState();');
+patch('initial:()=>{const s=getDefaultState();','initial:()=>{const s=getNewUserDefaultState();');
+patch('return flowApplyPalette(s);}, replace:', 'return s;}, replace:');
+// Respect stored colors on guest reload, including custom and old categories.
+patch('        return flowApplyPalette(p);', `        const savedInvestColors = p.investTypes.map(t=>t.color);
+        flowApplyPalette(p);
+        p.investTypes.forEach((t,i)=>{ if(/^#[0-9a-f]{6}$/i.test(savedInvestColors[i] || '')) t.color=savedInvestColors[i]; });
+        return p;`);
+
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,'index.html'),html);
 await build({entryPoints:[path.join(here,'cloud-ui.mjs')],bundle:true,minify:true,platform:'browser',format:'iife',outfile:path.join(out,'cloud-ui.bundle.js')});
