@@ -2,7 +2,7 @@
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {MockAuthority} from './protocol.mjs';
+import {MockAuthority,makeBatch,fromRecords} from './protocol.mjs';
 import assert from 'node:assert/strict';
 const server=createServer(async(req,res)=>{
  try{const p=new URL(req.url,'http://localhost').pathname, name=p==='/'?'index.html':p.slice(1);
@@ -21,16 +21,16 @@ const token={access_token:jwt,token_type:'bearer',expires_in:3600,expires_at:now
 let down=false;
 const contexts=[];
 try{
- async function setup(loggedIn=true){
+ async function setup(loggedIn=true,account=raw,accountUid=uid){
    let signedIn=loggedIn;
    const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});contexts.push(context);
    await context.route(origin+'/api/**',async route=>{
      const url=new URL(route.request().url());const respond=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
      if(down)return route.abort();
      if(url.pathname==='/api/auth/login'){signedIn=true;return route.fulfill({status:303,headers:{location:origin+'/'}});}
-     if(url.pathname==='/api/session')return signedIn?respond({uid,project:'okcmjirxahzoedkkmgzc'}):respond({error:'Authentication required'},401);
-     if(url.pathname==='/api/sync/pull')return respond({status:'ok',rows:raw.pull()});
-     if(url.pathname==='/api/sync/apply')return respond(raw.apply(route.request().postDataJSON()));
+     if(url.pathname==='/api/session')return signedIn?respond({uid:accountUid,project:'okcmjirxahzoedkkmgzc'}):respond({error:'Authentication required'},401);
+     if(url.pathname==='/api/sync/pull')return respond({status:'ok',rows:account.pull()});
+     if(url.pathname==='/api/sync/apply')return respond(account.apply(route.request().postDataJSON()));
      if(url.pathname==='/api/auth/logout'){signedIn=false;return respond({ok:true});}
      return respond({message:'unexpected request'},400);
    });
@@ -50,6 +50,23 @@ try{
  }
  const p1=await setup(false);
  const initial=await p1.evaluate(()=>window.__moneycalApp.initial());
+ const expectedTypes=['국내주식','해외주식','ETF·펀드','채권','CMA·MMF','가상자산','기타 투자'];
+ assert.deepEqual(initial.investTypes.map(t=>t.key),expectedTypes);
+ assert.deepEqual(fromRecords(raw.pull()).investTypes,initial.investTypes);
+ assert.deepEqual(Object.keys(initial.settings.investInitByType),expectedTypes);
+ // A previously initialized account with custom types and old investment entries must not be migrated.
+ const legacyUid='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb', legacyAccount=authority.connect(legacyUid);
+ const legacy=structuredClone(initial);
+ legacy.investTypes=[{key:'MMF',color:'#a281a3'},{key:'ISA',color:'#c4aac8'},{key:'기존 맞춤 투자',color:'#123456'}];
+ legacy.settings.investInitByType={MMF:100000,ISA:200000,'기존 맞춤 투자':300000};
+ legacy.entries=[{id:'legacy-invest',date:legacy.months[0]+'-01',memo:'기존 가상 투자',category:'투자',method:legacy.paymentMethods[0].id,amount:4000,investType:'ISA'}];
+ legacyAccount.apply(makeBatch([],legacy));
+ const legacyBefore=legacyAccount.pull();
+ const legacyPage=await setup(false,legacyAccount,legacyUid);
+ assert.deepEqual(await legacyPage.evaluate(()=>window.__moneycalApp.snapshot()),legacy);
+ assert.deepEqual(legacyAccount.pull(),legacyBefore);
+ await legacyPage.context().close();
+ console.log('PASS new account seven investment defaults, existing account settings/entries and remote versions untouched');
  const entry={id:'e_qa-1',date:initial.months[0]+'-23',memo:'가상 QA',category:'음식',method:initial.paymentMethods[0].id,amount:1500};
  const backup={...initial,entries:[entry]};
  await p1.evaluate(()=>{window.confirm=()=>true;});
