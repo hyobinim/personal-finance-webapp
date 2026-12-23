@@ -124,6 +124,35 @@ patch('        saveState();resetEntryForm();renderDrawerEntries();renderAll();\n
         resetEntryForm();renderDrawerEntries();renderAll();
       });`);
 await applyCardSettlement(patch);
+// Direct transaction editing from calendar chips and the two ledger lists.
+// Keep date-only and billing-summary navigation distinct from actual transactions.
+patch('cells.push(`<button type="button" data-date="${ds}"', 'cells.push(`<div data-date="${ds}"');
+patch('        </button>`);\n      }\n      while (cells.length % 7)', '        </div>`);\n      }\n      while (cells.length % 7)');
+patch('<span class="sm:hidden text-[11px] font-bold ${sel?\'text-[#5A4F54]\':dc}">${d}</span>', '<button type="button" aria-label="${ds} 날짜 선택" class="day-date-trigger sm:hidden text-[11px] font-bold ${sel?\'text-[#5A4F54]\':dc}">${d}</button>');
+patch('<span class="text-xs font-bold ${dc}">${d}</span>', '<button type="button" aria-label="${ds} 날짜 열기" class="day-date-trigger text-xs font-bold ${dc}">${d}</button>');
+patch('return `<div class="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded-md text-[11px] border truncate" style="background:${c.bg};color:${c.text};border-color:${c.border}"><span class="truncate font-medium">${escapeHtml(e.memo)}</span><span class="shrink-0 font-semibold tabular-nums">${c.type===\'income\'?\'+\':c.type===\'invest\'?\'\':\'-\'}${fmt(e.amount)}</span></div>`;', 'return `<button type="button" data-edit-id="${escapeHtml(e.id)}" aria-label="${escapeHtml(e.memo)} 수정" class="calendar-entry-edit w-full flex items-center justify-between gap-1 px-1.5 py-0.5 rounded-md text-[11px] border truncate" style="background:${c.bg};color:${c.text};border-color:${c.border}"><span class="truncate font-medium">${escapeHtml(e.memo)}</span><span class="shrink-0 font-semibold tabular-nums">${c.type===\'income\'?\'+\':c.type===\'invest\'?\'\':\'-\'}${fmt(e.amount)}</span></button>`;');
+patch("grid.querySelectorAll('.day-cell').forEach(b => b.addEventListener('click', () => {", "grid.querySelectorAll('.day-cell').forEach(b => b.addEventListener('click', (event) => {\n        const entry = event.target.closest('.calendar-entry-edit');\n        if(entry) { openEntryEditor(entry.dataset.editId); return; }");
+patch('data-open-date="${ds}" class="mobile-day-entry w-full bg-[#FFFFFF]', 'data-open-date="${ds}" data-edit-id="${escapeHtml(e.id)}" class="mobile-day-entry w-full bg-[#FFFFFF]');
+patch('data-open-date="${ds}" class="feed-entry-btn w-full px-3.5', 'data-open-date="${ds}" data-edit-id="${escapeHtml(e.id)}" class="feed-entry-btn w-full px-3.5');
+patch("p.querySelectorAll('.mobile-day-entry').forEach(b => b.addEventListener('click', () => openDrawer(b.dataset.openDate)));", "p.querySelectorAll('.mobile-day-entry').forEach(b => b.addEventListener('click', () => b.dataset.editId ? openEntryEditor(b.dataset.editId) : openDrawer(b.dataset.openDate)));");
+patch("f.querySelectorAll('.feed-entry-btn').forEach(b => b.addEventListener('click', () => openDrawer(b.dataset.openDate)));", "f.querySelectorAll('.feed-entry-btn').forEach(b => b.addEventListener('click', () => b.dataset.editId ? openEntryEditor(b.dataset.editId) : openDrawer(b.dataset.openDate)));");
+patch('data-edit="${e.id}" class="btn-edit-entry', 'data-edit="${escapeHtml(e.id)}" class="btn-edit-entry');
+patch('    function renderDrawerEntries() {', `    function openEntryEditor(id) {
+      const entry = state.entries.find(e => e.id === id);
+      if (!entry) return;
+      openDrawer(entry.date);
+      // Reuse the existing editor, including confirmed-card protection and repeat scopes.
+      const editButton = [...document.querySelectorAll('#drawer-entries-list .btn-edit-entry')].find(b => b.dataset.edit === id);
+      if (editButton) {
+        const single = document.querySelector('input[name="edit-scope"][value="single"]');
+        if (single) single.checked = true;
+        editButton.click();
+        document.getElementById('entry-form').scrollTop = 0;
+      }
+    }
+    function renderDrawerEntries() {`);
+patch('</head>', '<style id="pennymap-direct-edit">.day-cell{cursor:pointer}.calendar-entry-edit{min-width:0;text-align:left}.calendar-entry-edit:focus-visible,.day-date-trigger:focus-visible{outline:2px solid #8e8490;outline-offset:1px}</style></head>');
+
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,'index.html'),html);
 await build({entryPoints:[path.join(here,'cloud-ui.mjs')],bundle:true,minify:true,platform:'browser',format:'iife',outfile:path.join(out,'cloud-ui.bundle.js')});
