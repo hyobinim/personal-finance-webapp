@@ -7,6 +7,82 @@ const here=path.dirname(fileURLToPath(import.meta.url)),out=path.resolve(here,'d
 const src=process.argv[2]??path.resolve(here,'../blank.html');
 let html=await readFile(src,'utf8');
 function patch(from,to){if(html.split(from).length!==2)throw Error('unexpected template: '+from.slice(0,80));html=html.replace(from,to);}
+
+// Month overrides live within the existing synced settings record.
+// Missing month => default budgets; an empty override intentionally means zero.
+patch('월별 생활비 예산 설정','기본 생활비 예산 설정');
+patch('* 0원 또는 비워둔 카테고리는 생활비 카드에서 숨겨집니다','모든 달의 기본값입니다. 특정 달의 예산은 홈에서 별도로 변경할 수 있어요. 0원 항목은 숨겨집니다.');
+patch('<!-- Add Month Modal -->', `<!-- Monthly budget modal -->
+  <div id="monthly-budget-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="monthly-budget-title">
+    <div id="monthly-budget-backdrop" class="absolute inset-0 bg-[#2C2629]/35 backdrop-blur-[1px]"></div>
+    <div class="relative bg-[#FFFFFF] rounded-2xl border border-[#E1DCDF] shadow-2xl w-full max-w-md overflow-hidden flex flex-col" style="max-height:85vh;max-height:85dvh">
+      <div class="px-5 py-4 border-b border-[#E1DCDF] bg-[#F5F2F3]">
+        <div class="flex items-center justify-between gap-2"><h3 id="monthly-budget-title" class="text-base font-bold text-[#2C2629]"></h3><button type="button" id="monthly-budget-close" aria-label="닫기" class="px-3 py-2 text-[#6E6368]">✕</button></div>
+        <p class="text-xs text-[#6E6368] mt-1">선택한 달에만 적용됩니다. 기본 예산과 다른 달은 그대로 유지돼요.</p>
+      </div>
+      <form id="monthly-budget-form" class="p-5 space-y-4 overflow-y-auto">
+        <div class="flex items-center justify-between gap-2"><span id="monthly-budget-source" class="text-xs font-semibold text-[#6E6368]"></span><span id="monthly-budget-total" class="text-sm font-bold text-[#5A4F54]"></span></div>
+        <div id="monthly-budget-fields" class="space-y-2"></div>
+        <button type="button" id="monthly-budget-default" class="w-full py-2 text-xs font-semibold text-[#5A4F54] underline">이 달을 기본 예산으로 되돌리기</button>
+        <div class="flex justify-end gap-2"><button type="button" id="monthly-budget-cancel" class="px-4 py-2 rounded-xl border border-[#E1DCDF] text-sm">취소</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#5A4F54] text-[#F5F2F3] text-sm font-semibold">이 달만 저장</button></div>
+      </form>
+    </div>
+  </div>
+  <!-- Add Month Modal -->`);
+patch("modeEl.textContent = excludeRec ? '고정지출 제외' : '전체 지출 기준';",
+"modeEl.textContent = (excludeRec ? '고정지출 제외' : '전체 지출 기준') + ' · ' + (hasMonthlyBudget(currentMonth) ? '이 달 맞춤 예산' : '기본 예산');");
+patch('const budgets = state.budgets || {};','const budgets = effectiveMonthlyBudget(currentMonth);');
+patch("if (b) b.addEventListener('click', () => openSettingsModal(true));","if (b) b.addEventListener('click', openMonthlyBudget);");
+patch('    let tempBudgets = {};',`    function monthBudgetMap() {
+      const m = state.settings.monthlyBudgets;
+      return m && typeof m === 'object' && !Array.isArray(m) ? m : {};
+    }
+    function hasMonthlyBudget(ym) { return Object.hasOwn(monthBudgetMap(), ym); }
+    function effectiveMonthlyBudget(ym) { return hasMonthlyBudget(ym) ? monthBudgetMap()[ym] : state.budgets || {}; }
+    let budgetEditMonth = null;
+    function budgetAmount(value) { const n = Number(value); return Number.isSafeInteger(n) && n >= 0 ? n : 0; }
+    function closeMonthlyBudget() { document.getElementById('monthly-budget-modal').classList.add('hidden'); budgetEditMonth = null; }
+    function openMonthlyBudget() {
+      budgetEditMonth = currentMonth;
+      const current = effectiveMonthlyBudget(budgetEditMonth);
+      document.getElementById('monthly-budget-title').textContent = fullMonthLabel(budgetEditMonth) + ' 예산 설정';
+      document.getElementById('monthly-budget-source').textContent = hasMonthlyBudget(budgetEditMonth) ? '맞춤 예산 사용 중' : '기본 예산 사용 중';
+      document.getElementById('monthly-budget-default').hidden = !hasMonthlyBudget(budgetEditMonth);
+      const fields = document.getElementById('monthly-budget-fields');
+      fields.innerHTML = SPENDING_CATEGORIES.map((cat,i) => '<label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#F5F2F3] border border-[#E1DCDF]"><span class="text-sm font-medium truncate">' + escapeHtml(cat) + '</span><span class="flex items-center gap-1"><input aria-label="' + escapeHtml(cat) + ' 예산" data-month-budget-index="' + i + '" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" value="' + (budgetAmount(current?.[cat]) || '') + '" placeholder="0" class="w-28 px-2 py-2 rounded-lg border border-[#E1DCDF] bg-white text-right text-base tabular-nums">원</span></label>').join('');
+      const total = () => { document.getElementById('monthly-budget-total').textContent = '전체 ' + fmtWon([...fields.querySelectorAll('input')].reduce((sum,x)=>sum+budgetAmount(x.value),0)); };
+      fields.oninput = total; total();
+      document.getElementById('monthly-budget-modal').classList.remove('hidden');
+    }
+    function saveMonthlyBudget(useDefault = false) {
+      if (!budgetEditMonth) return;
+      const ym = budgetEditMonth, next = {...monthBudgetMap()};
+      if (useDefault) delete next[ym];
+      else {
+        const fields = [...document.querySelectorAll('#monthly-budget-fields input')];
+        if (fields.some(input => !input.validity.valid)) return;
+        next[ym] = Object.fromEntries(fields.map(input => [SPENDING_CATEGORIES[Number(input.dataset.monthBudgetIndex)], budgetAmount(input.value)]));
+      }
+      if (Object.keys(next).length) state.settings.monthlyBudgets = next;
+      else delete state.settings.monthlyBudgets;
+      closeMonthlyBudget(); saveState(); renderAll();
+    }
+    let tempBudgets = {};`);
+patch("document.getElementById('btn-open-budget-settings').addEventListener('click',()=>openSettingsModal(true));",
+`document.getElementById('btn-open-budget-settings').addEventListener('click',openMonthlyBudget);
+      ['monthly-budget-close','monthly-budget-cancel','monthly-budget-backdrop'].forEach(id=>document.getElementById(id).addEventListener('click',closeMonthlyBudget));
+      document.getElementById('monthly-budget-form').addEventListener('submit',e=>{e.preventDefault();saveMonthlyBudget();});
+      document.getElementById('monthly-budget-default').addEventListener('click',()=>saveMonthlyBudget(true));`);
+patch('        state.budgets = nextBudgets;',`        state.budgets = nextBudgets;
+        // Preserve historical overrides on category rename; remove deleted categories.
+        if (state.settings.monthlyBudgets) {
+          const remapped = {};
+          for (const [ym, values] of Object.entries(monthBudgetMap())) {
+            remapped[ym] = Object.fromEntries(Object.entries(values || {}).map(([key,val])=>[rm[key] || key,val]).filter(([key])=>SPENDING_CATEGORIES.includes(key)));
+          }
+          state.settings.monthlyBudgets = remapped;
+        }`);
+
 patch("const STORAGE_KEY = 'expense_asset_calendar_mauve_blank_flow_v1';","const STORAGE_KEY = 'moneycal-sync-dev-guest-v2';");
 patch('function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }',
 'function saveState() { if(window.__moneycalCloudCapture){window.__moneycalCloudCapture(state);return;} try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { alert("개발판 로컬 저장 실패. JSON 백업이 필요합니다."); } }');
