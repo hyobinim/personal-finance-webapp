@@ -22,6 +22,9 @@ try{
   assert.ok(insets.length>1&&insets.every(([left,right])=>left>=8&&left===right&&left===insets[0][0]));
 
   const regular=await p.evaluate(()=>window.__moneycalApp.snapshot());
+  assert.deepEqual(regular.investTypes.map(t=>t.key),['국내주식','해외주식','ETF·펀드','채권','CMA·MMF','가상자산','기타 투자']);
+  assert.deepEqual(Object.keys(regular.settings.investInitByType),regular.investTypes.map(t=>t.key));
+  assert.ok(Object.values(regular.settings.investInitByType).every(v=>v===0));
   await p.waitForTimeout(800);
   const normalFont=await p.locator('#mc-kpi-income').evaluate(el=>getComputedStyle(el).fontSize);
   await p.evaluate(()=>{
@@ -30,7 +33,7 @@ try{
     s.entries=[
       {id:'large-income',date,memo:'가상 입금',category:'수입',method,amount:1234567890,incomeType:'월급'},
       {id:'large-spend',date,memo:'가상 지출',category:'음식',method,amount:876543210},
-      {id:'large-invest',date,memo:'가상 투자',category:'투자',method,amount:123456789,investType:'MMF'}
+      {id:'large-invest',date,memo:'가상 투자',category:'투자',method,amount:123456789,investType:'국내주식'}
     ];
     s.budgets={음식:999999999};window.__moneycalApp.replace(s);
   });
@@ -149,7 +152,7 @@ try{
         {id:'rank-b',date,memo:'카페 QA',category:'카페',method,amount:30000},
         {id:'rank-c',date,memo:'음식 QA',category:'음식',method,amount:25000},
       ];
-      s.settings.investInitByType={MMF:100,ISA:300,토스ETF:200};
+      s.settings.investInitByType={국내주식:100,해외주식:300,'ETF·펀드':200};
       window.__moneycalApp.replace(s);
     });
     const budgetLabels=()=>p.locator('#budget-summary-body [data-target-width]').evaluateAll(bars=>bars.slice(1).map(bar=>bar.parentElement.previousElementSibling.firstElementChild.textContent));
@@ -180,21 +183,34 @@ try{
     const listLabels=id=>p.locator('#'+id+' > div > div:first-child > div:first-child > span:last-child').allTextContents();
     assert.deepEqual(await chartLabels('category-chart'),['카페','음식','교통']);
     assert.deepEqual((await listLabels('category-breakdown-list')).slice(0,3),['카페','음식','교통']);
-    assert.deepEqual(await chartLabels('invest-chart'),['ISA','토스ETF','MMF']);
-    assert.deepEqual((await listLabels('invest-breakdown-list')).slice(0,3),['ISA','토스ETF','MMF']);
+    assert.deepEqual(await chartLabels('invest-chart'),['해외주식','ETF·펀드','국내주식']);
+    assert.deepEqual((await listLabels('invest-breakdown-list')).slice(0,3),['해외주식','ETF·펀드','국내주식']);
     await p.evaluate(()=>{
       const s=window.__moneycalApp.snapshot();
       s.entries.find(e=>e.id==='rank-a').amount=40000;
-      s.settings.investInitByType.MMF=500;
+      s.settings.investInitByType.국내주식=500;
       window.__moneycalApp.replace(s);
     });
     assert.deepEqual(await budgetLabels(),['교통','음식','카페']);
     assert.deepEqual(await chartLabels('category-chart'),['교통','카페','음식']);
-    assert.deepEqual(await chartLabels('invest-chart'),['MMF','ISA','토스ETF']);
-    assert.deepEqual((await listLabels('invest-breakdown-list')).slice(0,3),['MMF','ISA','토스ETF']);
+    assert.deepEqual(await chartLabels('invest-chart'),['국내주식','해외주식','ETF·펀드']);
+    assert.deepEqual((await listLabels('invest-breakdown-list')).slice(0,3),['국내주식','해외주식','ETF·펀드']);
     console.log('PASS budget usage above 100%, spend/invest descending chart and list, automatic reordering after state replacement');
   }
   console.log('PASS',name,'touch-safe fonts, today border, valid auto-close, invalid stays open, two-tap add, blank add, explicit list add, direct editing without duplicates, persistence');
+  if(name==='desktop'){
+    const legacy=await p.evaluate(()=>{
+      const s=window.__moneycalApp.snapshot();
+      s.investTypes=[{key:'MMF',color:'#a281a3'},{key:'ISA',color:'#c4aac8'},{key:'맞춤 투자',color:'#123456'}];
+      s.settings.investInitByType={MMF:111,ISA:222,'맞춤 투자':333};
+      s.entries=[{id:'legacy-invest',date:s.months[0]+'-01',memo:'기존 투자',category:'투자',method:s.paymentMethods[0].id,amount:1000,investType:'맞춤 투자'}];
+      localStorage.setItem('moneycal-sync-dev-guest-v2',JSON.stringify(s));return s;
+    });
+    await p.reload();await p.locator('#mc-gate-guest').click();
+    const afterLegacy=await p.evaluate(()=>window.__moneycalApp.snapshot());
+    for(const key of ['investTypes','settings','entries'])assert.deepEqual(afterLegacy[key],legacy[key]);
+    console.log('PASS existing guest investment names, colors, settings, and entries unchanged');
+  }
   await ctx.close();
  }
 }finally{await browser.close();server.close();}
