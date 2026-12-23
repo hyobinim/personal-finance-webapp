@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>MoneyCal synthetic outbox test</title>
+<pre id="result">Running synthetic test...</pre>
+<script type="module">
+import {openDevOutbox} from './cloud-adapter.mjs';
+const assert=(a,m)=>{if(!a)throw new Error(m)};
+const uid='synthetic-test-'+crypto.randomUUID();
+try {
+ let db=await openDevOutbox();
+ await db.put(uid,{dirty:true,pendingBatch:{batchId:crypto.randomUUID(),ops:[]},local:{memo:'synthetic only'}});
+ db.close(); db=await openDevOutbox();
+ const restored=await db.get(uid);
+ assert(restored.dirty===true&&restored.pendingBatch&&restored.local.memo==='synthetic only','persistence after reopen');
+ assert((await db.get(uid+'-other'))===undefined,'separate cache keys');
+ let blocked=false;try{await db.removeClean(uid)}catch(e){blocked=true}
+ assert(blocked&&(await db.get(uid)).dirty===true,'refused to delete pending local data');
+ await db.put(uid,{dirty:false,pendingBatch:null});
+ await db.removeClean(uid);assert((await db.get(uid))===undefined,'clean row removed');
+ db.close();document.getElementById('result').textContent='PASS: durable reopen, account-scoped cache, no pending deletion, clean deletion';
+}catch(e){document.getElementById('result').textContent='FAIL: '+e.message;throw e}
+</script></html>
