@@ -95,7 +95,7 @@ patch("const id='pm_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);","co
 patch('<title>MoneyCal</title>','<title>pennymap</title><link rel="icon" href="./pennymap-icon.png"><link rel="apple-touch-icon" href="./pennymap-icon.png"><meta name="apple-mobile-web-app-title" content="pennymap"><link rel="manifest" href="./manifest.webmanifest">');
 patch('</header>','</header>\n<section id="mc-cloud-ui"></section>');
 patch("      setActiveTab('home');\n      populateSelectOptions(); renderAll();",
-"      setActiveTab('home');\n      populateSelectOptions(); renderAll();\n      window.__moneycalApp = {snapshot:()=>structuredClone(state), initial:()=>{const s=getDefaultState();s.settings.excludeRecurringFromBudget=true;const ym=getCurrentYearMonth();if(!s.months.includes(ym)){s.months.push(ym);s.months.sort();}return flowApplyPalette(s);}, replace:(next)=>{state=structuredClone(next);syncPaymentMethodsFromState();syncCategoriesFromState();syncInvestTypesFromState();if(!state.months.includes(currentMonth))currentMonth=state.months[0];selectedDate=null;mobileSelectedDate=null;closeDrawer();populateSelectOptions();renderAll();}};");
+"      setActiveTab('home');\n      populateSelectOptions(); renderAll();\n      window.__moneycalApp = {snapshot:()=>structuredClone(state), initial:()=>{const s=getDefaultState();s.settings.excludeRecurringFromBudget=true;const ym=getCurrentYearMonth();if(!s.months.includes(ym)){s.months.push(ym);s.months.sort();}return flowApplyPalette(s);}, replace:(next)=>{state=structuredClone(next);syncPaymentMethodsFromState();syncCategoriesFromState();syncInvestTypesFromState();if(!state.months.includes(currentMonth))currentMonth=state.months.includes(getCurrentYearMonth())?getCurrentYearMonth():state.months[0];selectedDate=null;closeDrawer();populateSelectOptions();renderAll();}};");
 patch('</body>','<script defer src="./cloud-ui.bundle.js"></script>\n</body>');
 // Entry UX: prevent touch-device focus zoom without disabling pinch zoom.
 patch('</head>',`<style id="pennymap-entry-ux">
@@ -147,7 +147,7 @@ patch('    function renderDrawerEntries() {', `    function openEntryEditor(id) 
         const single = document.querySelector('input[name="edit-scope"][value="single"]');
         if (single) single.checked = true;
         editButton.click();
-        document.getElementById('entry-form').scrollTop = 0;
+        document.getElementById('entry-form-fields').scrollTop = 0;
       }
     }
     function renderDrawerEntries() {`);
@@ -334,6 +334,37 @@ patch("      setActiveTab('home');\n      populateSelectOptions(); renderAll();"
       window.addEventListener('focus',refreshCardDate);
       document.addEventListener('visibilitychange',refreshCardDate);
       setInterval(refreshCardDate,30000);`);
+// Calendar default follows the device's real local day, not a future transaction.
+patch('        const latest = [...s.entries].sort((a,b)=>b.date.localeCompare(a.date))[0];\n        mobileSelectedDate = latest ? latest.date : `${currentMonth}-01`;', 
+      '        mobileSelectedDate = currentMonth === getCurrentYearMonth() ? localToday() : currentMonth + "-01";');
+patch('    function selectedLedgerDate() { return mobileSelectedDate?.startsWith(currentMonth + "-") ? mobileSelectedDate : currentMonth + "-01"; }',
+      '    function selectedLedgerDate() { return mobileSelectedDate?.startsWith(currentMonth + "-") ? mobileSelectedDate : currentMonth === getCurrentYearMonth() ? localToday() : currentMonth + "-01"; }');
+
+// Keep the existing form semantics; only its fields scroll, never the submit button.
+patch('<form id="entry-form" class="p-5 border-b border-[#E1DCDF] space-y-3 bg-[#FFFFFF] overflow-y-auto max-h-[65vh]">',
+      '<form id="entry-form" class="border-b border-[#E1DCDF] bg-[#FFFFFF]"><div id="entry-form-fields" class="p-5 space-y-3">');
+patch('        <button type="submit" id="btn-submit-entry"', '        </div><div id="entry-save-area"><button type="submit" id="btn-submit-entry"');
+patch('내역 저장</button>\n      </form>', '내역 저장</button></div>\n      </form>');
+patch('      selectedDate = ds; populateSelectOptions(); resetEntryForm(); updateInstallmentUI(); renderDrawerEntries();',
+      '      selectedDate = ds; populateSelectOptions(); resetEntryForm(); updateInstallmentUI(); renderDrawerEntries(); document.getElementById("entry-form-fields").scrollTop=0;');
+patch('</head>', `<style id="pennymap-calendar-entry-fix">
+#day-drawer-panel {overflow:hidden;}
+#entry-form:not(.hidden){display:flex;flex-direction:column;min-height:0;max-height:65vh;max-height:65dvh;flex:0 1 auto;overflow:hidden;}
+#entry-form-fields{flex:1 1 auto;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding-bottom:8px;}
+#entry-save-area{flex:0 0 auto;min-width:0;padding:4px 20px 12px;background:#fff;}
+#entry-form-fields > div,#entry-form-fields .grid > div{min-width:0;}
+#entry-date{display:block;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;}
+#entry-date::-webkit-date-and-time-value{text-align:center;max-width:100%;min-width:0;}
+#repeat-settings-wrapper{padding:4px 10px;}
+#entry-repeat{min-height:32px;padding:3px 8px;max-width:60%;}
+#drawer-entries-list{min-height:0;}
+@media(max-width:640px){
+  #entry-form-fields{padding:12px 15px 6px;}
+  #entry-form-fields > :not([hidden]) ~ :not([hidden]){margin-top:8px;margin-bottom:0;}
+  #entry-save-area{padding:4px 15px 10px;}
+  #repeat-settings-wrapper{padding:4px 10px;}
+}
+</style></head>`);
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,'index.html'),html);
 await build({entryPoints:[path.join(here,'cloud-ui.mjs')],bundle:true,minify:true,platform:'browser',format:'iife',outfile:path.join(out,'cloud-ui.bundle.js')});
