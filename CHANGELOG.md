@@ -1,5 +1,13 @@
-# pennymap 업데이트 기록 · 2026-12-23
+# pennymap 업데이트 기록 · 2026-12-24
  
+## 2026.12.24 · 실사용 QA 및 포트폴리오 최종 승인 (소개사이트 v18–v19)
+
+- 앱 실사용 피드백: 현재 월 새로고침 시 오늘 날짜를 기본 선택하고 동기화 과정에서 사용자 선택일 유지. 반복 설정 영역 축소와 저장 버튼 분리로 최근 거래 추천과 저장 버튼을 함께 표시. 이전 개발 기록의 자동 검사 31개 및 사용자의 iPhone 정상 작동 확인에 근거한다.
+- v18: 공개 체험판·빈 템플릿에 날짜 및 입력 UX 개선을 반영.
+- v19: 미래의 돈을 계획하는 사용 목적과 개발 동기를 소개사이트의 기존 문구에 반영. 기존 CSS, JavaScript, 기능 설명 및 시연 파일은 유지. 기존 페이지와 별개인 [Notion용 축소 미리보기](https://flow-mauve-finance.actualstone33.chatgpt.site/portfolio-preview/) 추가.
+- v19 공개 배포 확인. Notion 앱 내부 기기별 미리보기 표시 상태는 별도 확인 필요. 실제 사용자 금융데이터·Supabase·Cloudflare 실사용 앱 코드 및 설정은 이번 문서 갱신에서 변경하지 않았다.
+- [최신 소개사이트](https://flow-mauve-finance.actualstone33.chatgpt.site/) · [날짜·입력 UX 수정 커밋](https://github.com/hyobinim/personal-finance-webapp/commit/9e7cd8a488ff09092bf5aca12f1f0fb05fe69fb8) · [포트폴리오](https://app.notion.com/p/43d6a51db6198150a6cacda2e9ec6036)
+
 ## 2026.12.23 · 소개 사이트 v15–v16: 계정 동기화의 제품 소개 및 공개 체험 분리
 
 - v15: 개인 실사용으로 전환된 Google 로그인·기기 간 자동 동기화를 향후 계획에서 현재 기능으로 이동했다. 실제 가상 데이터 기반 데스크톱/모바일 화면, 하단 계정 조작, 오프라인 재시도·계정별 데이터 분리·JSON 백업을 소개했다.
