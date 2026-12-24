@@ -2,7 +2,7 @@
 
 > 기능을 보여주는 문서에서, 기능을 직접 경험할 수 있는 제품 소개로.
 
-**기간:** 2026.12.21–23 · **프로젝트:** [pennymap](../README.md) · **최신 사이트:** [pennymap](https://flow-mauve-finance.actualstone33.chatgpt.site)
+**기간:** 2026.12.21–24 · **프로젝트:** [pennymap](../README.md) · **최신 사이트:** [pennymap](https://flow-mauve-finance.actualstone33.chatgpt.site)
 
 이 문서는 가계부 웹앱 본체와 구분되는 소개 사이트의 기획·UX 결정·모션 구현·검증 과정을 기록한다. 2026.12.23 공유 설정에서 사이트의 공개 상태를 확인했다. 외부 열람자는 소개 사이트와 [공개 가상 데이터 웹앱](https://flow-mauve-finance.actualstone33.chatgpt.site/demo/), 아래 개발 이력에서 기능을 확인할 수 있다.
 
@@ -77,4 +77,20 @@
 - 검증: v16 공개 배포 성공, 실제 브라우저에서 가상 데이터 홈 및 빈 템플릿의 총자산 0원, 홈/가계부/통계 탭 표시와 로그인 화면 없이 열리는 것을 확인했다. 모든 기기에서의 기능 전체 회귀 검증은 이번 변경 범위가 아니다.
 - [동기화 소개](https://flow-mauve-finance.actualstone33.chatgpt.site/#sync) · [가상 데이터 체험](https://flow-mauve-finance.actualstone33.chatgpt.site/demo/) · [빈 템플릿 실행](https://flow-mauve-finance.actualstone33.chatgpt.site/template/) · [개인 실사용 앱](https://pennymap-sync-dev.hyobinim18.workers.dev/)
 - 기존 실제 데이터·Supabase·Cloudflare 앱·금융 계산 및 UI 코드는 이번 포트폴리오 수정에서 변경하지 않았다. 공개 체험판은 브라우저 로컬 저장이며 실사용 계정과 동기화하지 않는다.
+
+
+
+## 2026.12.24 · 실사용 QA 및 포트폴리오 최종 승인 (소개사이트 v18–v19)
+
+- 앱 실사용 피드백: 현재 월 새로고침 시 오늘 날짜를 기본 선택하고 동기화 과정에서 사용자 선택일 유지. 반복 설정 영역 축소와 저장 버튼 분리로 최근 거래 추천과 저장 버튼을 함께 표시. 이전 개발 기록의 자동 검사 31개 및 사용자의 iPhone 정상 작동 확인에 근거한다.
+- v18: 공개 체험판·빈 템플릿에 날짜 및 입력 UX 개선을 반영.
+- v19: 미래의 돈을 계획하는 사용 목적과 개발 동기를 소개사이트의 기존 문구에 반영. 기존 CSS, JavaScript, 기능 설명 및 시연 파일은 유지. 기존 페이지와 별개인 [Notion용 축소 미리보기](https://flow-mauve-finance.actualstone33.chatgpt.site/portfolio-preview/) 추가.
+- v19 공개 배포 확인. Notion 앱 내부 기기별 미리보기 표시 상태는 별도 확인 필요. 실제 사용자 금융데이터·Supabase·Cloudflare 실사용 앱 코드 및 설정은 이번 문서 갱신에서 변경하지 않았다.
+- [최신 소개사이트](https://flow-mauve-finance.actualstone33.chatgpt.site/) · [날짜·입력 UX 수정 커밋](https://github.com/hyobinim/personal-finance-webapp/commit/9e7cd8a488ff09092bf5aca12f1f0fb05fe69fb8) · [포트폴리오](https://app.notion.com/p/43d6a51db6198150a6cacda2e9ec6036)
+
+## 왜 pennymap인가 — 기록에서 계획으로
+
+토스를 즐겨 사용하면서도 몇 달 뒤 예상 수입과 지출을 직접 입력하고 수중에 얼마가 남을지 미리 확인하고 싶었습니다. 예상치가 실제와 달라지더라도 계획을 세우는 과정이 소비 습관을 돌아보고 불필요한 지출을 줄이는 데 도움이 됐습니다. Excel에서 시작한 이 습관을 미래 거래, 월별 개별 예산, 카드 결제일과 월말 예상 자산의 이월을 연결하는 웹앱으로 발전시켰습니다.
+
+기존 금융앱을 대체하거나 경쟁 서비스의 기능이 부족하다고 주장하는 것이 아니라, 미래의 돈을 직접 설계하고 싶은 사용 목적에 맞춘 보완 도구입니다. 은행·카드사 직접 연동과 예상 잔액의 정확성 보장은 제공하지 않으며, 절약 효과나 시장 수요는 정량적으로 검증하지 않았습니다.
 
