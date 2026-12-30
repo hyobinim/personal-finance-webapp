@@ -1387,6 +1387,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       document.getElementById('entry-invest-type').innerHTML = INVEST_TYPES.map(t => `<option value="${escapeHtml(t.key)}">${escapeHtml(t.key)}</option>`).join('');
     }
     function setEntryTypeTab(type) {
+      document.getElementById('memo-autofill-hint')?.classList.add('hidden');
       currentEntryType = type;
       document.querySelectorAll('.entry-type-tab').forEach(btn => {
         const a = btn.dataset.type === type;
@@ -1744,7 +1745,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
       document.getElementById('add-month-form').addEventListener('submit',e=>{e.preventDefault();const ym=`${document.getElementById('new-month-year').value}-${document.getElementById('new-month-num').value}`;ensureMonthExists(ym);currentMonth=ym;saveState();document.getElementById('add-month-modal').classList.add('hidden');renderAll();});
       ['btn-close-drawer','day-drawer-backdrop'].forEach(id=>document.getElementById(id).addEventListener('click',closeDrawer));
       document.getElementById('btn-cancel-edit').addEventListener('click',resetEntryForm);
-      document.querySelectorAll('.entry-type-tab').forEach(b=>b.addEventListener('click',()=>setEntryTypeTab(b.dataset.type)));
+      document.querySelectorAll('.entry-type-tab').forEach(b=>b.addEventListener('click',()=>{setEntryTypeTab(b.dataset.type);refreshMemoAutofill();}));
       document.getElementById('entry-repeat').addEventListener('change',updateRepeatUI);
       document.getElementById('entry-repeat-unit').addEventListener('change',updateRepeatUI);
       document.querySelectorAll('.repeat-wd-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -1777,31 +1778,41 @@ Check your Browserslist config to be sure that your targets are set up correctly
         renderRepeatWeekdayButtons();
       }));
       let lastAutofillAmt = 0;
-      document.getElementById('entry-memo')?.addEventListener('input', (ev) => {
+      function refreshMemoAutofill() {
         const hintEl = document.getElementById('memo-autofill-hint');
         const txtEl = document.getElementById('memo-autofill-text');
+        lastAutofillAmt = 0;
         if (!hintEl || !txtEl) return;
-        if (document.getElementById('entry-id')?.value) { hintEl.classList.add('hidden'); return; }
-        const q = (ev.target.value || '').trim().toLowerCase();
-        if (q.length < 2) { hintEl.classList.add('hidden'); return; }
-        const hit = [...state.entries].reverse().find(e => (e.memo || '').toLowerCase().includes(q));
-        if (!hit) { hintEl.classList.add('hidden'); return; }
-        const catInfo = CATEGORY_MAP[hit.category];
-        if (catInfo) {
-          setEntryTypeTab(catInfo.type === 'income' ? 'income' : catInfo.type === 'invest' ? 'invest' : 'spending');
-          if (catInfo.type === 'spending') { const cs = document.getElementById('entry-category'); if (cs) cs.value = hit.category; }
-          else if (catInfo.type === 'income' && hit.incomeType) { const is = document.getElementById('entry-income-type'); if (is) is.value = hit.incomeType; }
-          else if (catInfo.type === 'invest' && hit.investType) { const ivs = document.getElementById('entry-invest-type'); if (ivs) ivs.value = hit.investType; }
+        hintEl.classList.add('hidden');
+        if (document.getElementById('entry-id')?.value) return;
+        const q = (document.getElementById('entry-memo')?.value || '').trim().toLowerCase();
+        if (q.length < 2) return;
+        const hit = [...state.entries].reverse().find(e =>
+          CATEGORY_MAP[e.category]?.type === currentEntryType &&
+          (e.memo || '').toLowerCase().includes(q));
+        if (!hit) return;
+        if (currentEntryType === 'spending') {
+          const cs = document.getElementById('entry-category');
+          if (cs && SPENDING_CATEGORIES.includes(hit.category)) cs.value = hit.category;
+        } else if (currentEntryType === 'income') {
+          const is = document.getElementById('entry-income-type');
+          if (is && INCOME_TYPES.includes(hit.incomeType)) is.value = hit.incomeType;
+        } else if (currentEntryType === 'invest') {
+          const ivs = document.getElementById('entry-invest-type');
+          if (ivs && INVEST_TYPE_KEYS.includes(hit.investType)) ivs.value = hit.investType;
         }
         const ms = document.getElementById('entry-method');
         if (ms && PAYMENT_METHOD_MAP[hit.method]) ms.value = hit.method;
+        updateInstallmentUI();
         lastAutofillAmt = Number(hit.amount) || 0;
         const mName = PAYMENT_METHOD_MAP[hit.method]?.name || '';
-        txtEl.textContent = `최근: ${hit.category}${mName ? ' · ' + mName : ''} · ${fmtWon(lastAutofillAmt)}`;
+        const label = currentEntryType === 'income' && INCOME_TYPES.includes(hit.incomeType) ? hit.incomeType : hit.category;
+        txtEl.textContent = `최근: ${label}${mName ? ' · ' + mName : ''} · ${fmtWon(lastAutofillAmt)}`;
         hintEl.classList.remove('hidden');
-      });
+      }
+      document.getElementById('entry-memo')?.addEventListener('input', refreshMemoAutofill);
       document.getElementById('btn-apply-autofill-amt')?.addEventListener('click', () => {
-        if (!lastAutofillAmt) return;
+        if (document.getElementById('entry-id')?.value || document.getElementById('memo-autofill-hint')?.classList.contains('hidden') || !lastAutofillAmt) return;
         document.getElementById('entry-amount').value = formatAmountInputValue(lastAutofillAmt);
         updateInstallmentUI();
       });
